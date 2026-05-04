@@ -14,16 +14,351 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      match_players: {
+        Row: {
+          id: string
+          location: Database["public"]["Enums"]["player_location"]
+          match_id: string
+          on_field_since: string | null
+          player_id: string
+          pos_x: number | null
+          pos_y: number | null
+          position_key: string | null
+          time_on_seconds: number
+        }
+        Insert: {
+          id?: string
+          location?: Database["public"]["Enums"]["player_location"]
+          match_id: string
+          on_field_since?: string | null
+          player_id: string
+          pos_x?: number | null
+          pos_y?: number | null
+          position_key?: string | null
+          time_on_seconds?: number
+        }
+        Update: {
+          id?: string
+          location?: Database["public"]["Enums"]["player_location"]
+          match_id?: string
+          on_field_since?: string | null
+          player_id?: string
+          pos_x?: number | null
+          pos_y?: number | null
+          position_key?: string | null
+          time_on_seconds?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_players_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_players_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      matches: {
+        Row: {
+          created_at: string
+          current_quarter: number
+          id: string
+          opp_score_behinds: number
+          opp_score_goals: number
+          opponent: string
+          played_at: string
+          players_on_bench: number
+          players_on_field: number
+          quarter_elapsed_seconds: number
+          quarter_length_seconds: number
+          quarter_started_at: string | null
+          status: Database["public"]["Enums"]["match_status"]
+          team_id: string
+          team_score_behinds: number
+          team_score_goals: number
+          timer_running: boolean
+          venue: string | null
+        }
+        Insert: {
+          created_at?: string
+          current_quarter?: number
+          id?: string
+          opp_score_behinds?: number
+          opp_score_goals?: number
+          opponent?: string
+          played_at?: string
+          players_on_bench?: number
+          players_on_field?: number
+          quarter_elapsed_seconds?: number
+          quarter_length_seconds?: number
+          quarter_started_at?: string | null
+          status?: Database["public"]["Enums"]["match_status"]
+          team_id: string
+          team_score_behinds?: number
+          team_score_goals?: number
+          timer_running?: boolean
+          venue?: string | null
+        }
+        Update: {
+          created_at?: string
+          current_quarter?: number
+          id?: string
+          opp_score_behinds?: number
+          opp_score_goals?: number
+          opponent?: string
+          played_at?: string
+          players_on_bench?: number
+          players_on_field?: number
+          quarter_elapsed_seconds?: number
+          quarter_length_seconds?: number
+          quarter_started_at?: string | null
+          status?: Database["public"]["Enums"]["match_status"]
+          team_id?: string
+          team_score_behinds?: number
+          team_score_goals?: number
+          timer_running?: boolean
+          venue?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "matches_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      players: {
+        Row: {
+          active: boolean
+          created_at: string
+          id: string
+          jumper_number: number
+          name: string
+          team_id: string
+        }
+        Insert: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          jumper_number: number
+          name: string
+          team_id: string
+        }
+        Update: {
+          active?: boolean
+          created_at?: string
+          id?: string
+          jumper_number?: number
+          name?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "players_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          display_name: string | null
+          id: string
+        }
+        Insert: {
+          created_at?: string
+          display_name?: string | null
+          id: string
+        }
+        Update: {
+          created_at?: string
+          display_name?: string | null
+          id?: string
+        }
+        Relationships: []
+      }
+      rotations: {
+        Row: {
+          created_at: string
+          from_location: Database["public"]["Enums"]["player_location"] | null
+          from_position: string | null
+          game_clock_seconds: number
+          id: string
+          match_id: string
+          player_id: string
+          quarter: number
+          to_location: Database["public"]["Enums"]["player_location"]
+          to_position: string | null
+        }
+        Insert: {
+          created_at?: string
+          from_location?: Database["public"]["Enums"]["player_location"] | null
+          from_position?: string | null
+          game_clock_seconds?: number
+          id?: string
+          match_id: string
+          player_id: string
+          quarter?: number
+          to_location: Database["public"]["Enums"]["player_location"]
+          to_position?: string | null
+        }
+        Update: {
+          created_at?: string
+          from_location?: Database["public"]["Enums"]["player_location"] | null
+          from_position?: string | null
+          game_clock_seconds?: number
+          id?: string
+          match_id?: string
+          player_id?: string
+          quarter?: number
+          to_location?: Database["public"]["Enums"]["player_location"]
+          to_position?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rotations_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rotations_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      stat_events: {
+        Row: {
+          created_at: string
+          delta: number
+          game_clock_seconds: number
+          id: string
+          match_id: string
+          player_id: string
+          quarter: number
+          stat: Database["public"]["Enums"]["stat_type"]
+        }
+        Insert: {
+          created_at?: string
+          delta?: number
+          game_clock_seconds?: number
+          id?: string
+          match_id: string
+          player_id: string
+          quarter?: number
+          stat: Database["public"]["Enums"]["stat_type"]
+        }
+        Update: {
+          created_at?: string
+          delta?: number
+          game_clock_seconds?: number
+          id?: string
+          match_id?: string
+          player_id?: string
+          quarter?: number
+          stat?: Database["public"]["Enums"]["stat_type"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "stat_events_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stat_events_player_id_fkey"
+            columns: ["player_id"]
+            isOneToOne: false
+            referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      can_access_team: { Args: { _team_id: string }; Returns: boolean }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "coach" | "manager"
+      match_status: "setup" | "in_progress" | "completed"
+      player_location: "field" | "bench" | "out"
+      stat_type:
+        | "kick"
+        | "handball"
+        | "mark"
+        | "tackle"
+        | "goal"
+        | "behind"
+        | "possession"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +485,19 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "coach", "manager"],
+      match_status: ["setup", "in_progress", "completed"],
+      player_location: ["field", "bench", "out"],
+      stat_type: [
+        "kick",
+        "handball",
+        "mark",
+        "tackle",
+        "goal",
+        "behind",
+        "possession",
+      ],
+    },
   },
 } as const
