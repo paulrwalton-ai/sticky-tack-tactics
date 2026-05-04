@@ -229,8 +229,6 @@ function LiveMatch() {
   }
 
   async function onDragEnd(e: DragEndEvent) {
-
-  async function onDragEnd(e: DragEndEvent) {
     const draggedId = e.active.id as string; // mp.id
     const overId = e.over?.id as string | undefined;
     if (!overId) return;
