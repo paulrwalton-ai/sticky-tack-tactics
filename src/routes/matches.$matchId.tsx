@@ -619,20 +619,31 @@ function PlayerChip({
   onOpen: (id: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: mp.id });
+  const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
-    : undefined;
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50, touchAction: "none" as const }
+    : { touchAction: "none" as const };
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       {...attributes}
       style={style}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!isDragging) onOpen(mp.id);
+      onPointerDownCapture={(e) => {
+        downRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
       }}
-      className={`flex h-full w-full cursor-grab flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary ${
+      onPointerUp={(e) => {
+        const d = downRef.current;
+        downRef.current = null;
+        if (!d) return;
+        const dx = Math.abs(e.clientX - d.x);
+        const dy = Math.abs(e.clientY - d.y);
+        const dt = Date.now() - d.t;
+        if (!isDragging && dx < 5 && dy < 5 && dt < 400) {
+          onOpen(mp.id);
+        }
+      }}
+      className={`flex h-full w-full cursor-grab select-none flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary ${
         isDragging ? "opacity-70" : ""
       }`}
     >
