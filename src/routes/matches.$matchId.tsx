@@ -228,11 +228,7 @@ function LiveMatch() {
     });
   }
 
-  // Drag/drop logic
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
-  );
+  async function onDragEnd(e: DragEndEvent) {
 
   async function onDragEnd(e: DragEndEvent) {
     const draggedId = e.active.id as string; // mp.id
