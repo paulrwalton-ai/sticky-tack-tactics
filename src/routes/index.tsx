@@ -1,26 +1,56 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useAuth } from "@/lib/auth";
+import { useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Trophy, Users, Timer, Activity } from "lucide-react";
 
 export const Route = createFileRoute("/")({
-  component: Index,
+  component: Home,
 });
 
-// IMPORTANT: Replace this placeholder. For sites with multiple pages (About, Services, Contact, etc.),
-// create separate route files (about.tsx, services.tsx, contact.tsx) — don't put all pages in this file.
-function PlaceholderIndex() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
+function Home() {
+  const { user, loading } = useAuth();
+  const navigate = useNavigate();
 
-function Index() {
-  return <PlaceholderIndex />;
+  useEffect(() => {
+    if (!loading && user) navigate({ to: "/teams" });
+  }, [loading, user, navigate]);
+
+  return (
+    <main className="min-h-screen bg-gradient-to-b from-background to-muted">
+      <div className="mx-auto max-w-5xl px-6 py-16">
+        <header className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <Trophy className="h-8 w-8" />
+          </div>
+          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Footy Coach</h1>
+          <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
+            Manage your Australian football team from the sideline. Roster, positions, rotations,
+            stats and quarter timers — all in one place.
+          </p>
+          <div className="mt-6 flex justify-center gap-3">
+            <Button asChild size="lg">
+              <Link to="/auth">Get started</Link>
+            </Button>
+          </div>
+        </header>
+
+        <section className="mt-16 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+          {[
+            { icon: Users, title: "Team roster", desc: "Players, jumper numbers, availability." },
+            { icon: Trophy, title: "Drag-drop ground", desc: "AFL oval with 18 labelled positions." },
+            { icon: Timer, title: "Quarter timer", desc: "Auto-tracks every player's time on field." },
+            { icon: Activity, title: "Live stats", desc: "Kicks, marks, handballs, goals & more." },
+          ].map((f) => (
+            <Card key={f.title} className="p-5">
+              <f.icon className="h-6 w-6 text-primary" />
+              <h3 className="mt-3 font-semibold">{f.title}</h3>
+              <p className="mt-1 text-sm text-muted-foreground">{f.desc}</p>
+            </Card>
+          ))}
+        </section>
+      </div>
+    </main>
+  );
 }
