@@ -251,20 +251,18 @@ function LiveMatch() {
     });
   }
 
-  async function onDragEnd(e: DragEndEvent) {
-    const draggedId = e.active.id as string; // mp.id
-    const overId = e.over?.id as string | undefined;
-    if (!overId) return;
+  async function movePlayer(draggedId: string, target: "bench" | string /* position key */) {
     const dragged = mps.find((m) => m.id === draggedId);
     if (!dragged) return;
+    const isBench = target === "bench";
+    const targetPos = isBench ? null : target;
+    if (!isBench && dragged.location === "field" && dragged.position_key === targetPos) return;
+    if (isBench && dragged.location === "bench") return;
 
-    const isBench = overId === "bench";
-    const targetPos = isBench ? null : overId.replace("pos-", "");
     const occupant = !isBench
-      ? mps.find((m) => m.location === "field" && m.position_key === targetPos)
+      ? mps.find((m) => m.location === "field" && m.position_key === targetPos && m.id !== dragged.id)
       : undefined;
 
-    const updates: { id: string; patch: any }[] = [];
     const nowIso = new Date().toISOString();
     const running = match!.timer_running;
 
@@ -279,43 +277,56 @@ function LiveMatch() {
     }
     function toField(mp: MP, pos: string) {
       const patch: any = { location: "field", position_key: pos };
-      if (running) patch.on_field_since = nowIso;
+      if (running && !mp.on_field_since) patch.on_field_since = nowIso;
       return patch;
     }
 
+    const updates: { id: string; patch: any }[] = [];
     if (isBench) {
-      if (dragged.location === "bench") return;
       updates.push({ id: dragged.id, patch: toBench(dragged) });
     } else {
-      if (occupant && occupant.id !== dragged.id) {
-        // swap
+      if (occupant) {
+        // swap: occupant takes dragged's old spot (or bench)
         if (dragged.location === "field") {
-          updates.push({ id: occupant.id, patch: { ...toField(occupant, dragged.position_key!) } });
+          updates.push({ id: occupant.id, patch: toField(occupant, dragged.position_key!) });
         } else {
           updates.push({ id: occupant.id, patch: toBench(occupant) });
         }
-        updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
-      } else {
-        updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
       }
-
-      // log rotations
-      await supabase.from("rotations").insert({
-        match_id: matchId,
-        player_id: dragged.player_id,
-        from_location: dragged.location,
-        to_location: "field",
-        from_position: dragged.position_key,
-        to_position: targetPos,
-        quarter: match!.current_quarter,
-        game_clock_seconds: Math.floor(gameClock),
-      });
+      updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
     }
+
+    // optimistic UI
+    setMps((prev) =>
+      prev.map((m) => {
+        const u = updates.find((u) => u.id === m.id);
+        return u ? { ...m, ...u.patch } : m;
+      })
+    );
+
+    await supabase.from("rotations").insert({
+      match_id: matchId,
+      player_id: dragged.player_id,
+      from_location: dragged.location,
+      to_location: isBench ? "bench" : "field",
+      from_position: dragged.position_key,
+      to_position: targetPos,
+      quarter: match!.current_quarter,
+      game_clock_seconds: Math.floor(gameClock),
+    });
 
     for (const u of updates) {
       await supabase.from("match_players").update(u.patch).eq("id", u.id);
     }
     load();
+  }
+
+  function onDragEnd(e: DragEndEvent) {
+    const draggedId = e.active.id as string;
+    const overId = e.over?.id as string | undefined;
+    if (!overId) return;
+    const target = overId === "bench" ? "bench" : overId.replace("pos-", "");
+    movePlayer(draggedId, target);
   }
 
   const fieldPlayers = mps.filter((m) => m.location === "field");
