@@ -16,6 +16,7 @@ import { Route as MatchesIndexRouteImport } from './routes/matches.index'
 import { Route as TeamsTeamIdRouteImport } from './routes/teams.$teamId'
 import { Route as MatchesNewRouteImport } from './routes/matches.new'
 import { Route as MatchesMatchIdRouteImport } from './routes/matches.$matchId'
+import { Route as MatchesMatchIdSummaryRouteImport } from './routes/matches.$matchId.summary'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -52,34 +53,42 @@ const MatchesMatchIdRoute = MatchesMatchIdRouteImport.update({
   path: '/matches/$matchId',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MatchesMatchIdSummaryRoute = MatchesMatchIdSummaryRouteImport.update({
+  id: '/summary',
+  path: '/summary',
+  getParentRoute: () => MatchesMatchIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/matches/$matchId': typeof MatchesMatchIdRoute
+  '/matches/$matchId': typeof MatchesMatchIdRouteWithChildren
   '/matches/new': typeof MatchesNewRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/matches/': typeof MatchesIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/matches/$matchId': typeof MatchesMatchIdRoute
+  '/matches/$matchId': typeof MatchesMatchIdRouteWithChildren
   '/matches/new': typeof MatchesNewRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/matches': typeof MatchesIndexRoute
   '/teams': typeof TeamsIndexRoute
+  '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/matches/$matchId': typeof MatchesMatchIdRoute
+  '/matches/$matchId': typeof MatchesMatchIdRouteWithChildren
   '/matches/new': typeof MatchesNewRoute
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/matches/': typeof MatchesIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -91,6 +100,7 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/matches/'
     | '/teams/'
+    | '/matches/$matchId/summary'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -100,6 +110,7 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/matches'
     | '/teams'
+    | '/matches/$matchId/summary'
   id:
     | '__root__'
     | '/'
@@ -109,12 +120,13 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/matches/'
     | '/teams/'
+    | '/matches/$matchId/summary'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRoute: typeof AuthRoute
-  MatchesMatchIdRoute: typeof MatchesMatchIdRoute
+  MatchesMatchIdRoute: typeof MatchesMatchIdRouteWithChildren
   MatchesNewRoute: typeof MatchesNewRoute
   TeamsTeamIdRoute: typeof TeamsTeamIdRoute
   MatchesIndexRoute: typeof MatchesIndexRoute
@@ -172,13 +184,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchesMatchIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/matches/$matchId/summary': {
+      id: '/matches/$matchId/summary'
+      path: '/summary'
+      fullPath: '/matches/$matchId/summary'
+      preLoaderRoute: typeof MatchesMatchIdSummaryRouteImport
+      parentRoute: typeof MatchesMatchIdRoute
+    }
   }
 }
+
+interface MatchesMatchIdRouteChildren {
+  MatchesMatchIdSummaryRoute: typeof MatchesMatchIdSummaryRoute
+}
+
+const MatchesMatchIdRouteChildren: MatchesMatchIdRouteChildren = {
+  MatchesMatchIdSummaryRoute: MatchesMatchIdSummaryRoute,
+}
+
+const MatchesMatchIdRouteWithChildren = MatchesMatchIdRoute._addFileChildren(
+  MatchesMatchIdRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRoute: AuthRoute,
-  MatchesMatchIdRoute: MatchesMatchIdRoute,
+  MatchesMatchIdRoute: MatchesMatchIdRouteWithChildren,
   MatchesNewRoute: MatchesNewRoute,
   TeamsTeamIdRoute: TeamsTeamIdRoute,
   MatchesIndexRoute: MatchesIndexRoute,
