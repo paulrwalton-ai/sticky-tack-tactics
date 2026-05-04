@@ -202,7 +202,7 @@ function LiveMatch() {
     const nv = Math.max(0, cur + delta);
     await supabase
       .from("matches")
-      .update({ [field]: nv })
+      .update({ [field]: nv } as any)
       .eq("id", matchId);
     setMatch({ ...match!, [field]: nv } as Match);
   }
