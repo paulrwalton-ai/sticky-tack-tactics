@@ -79,6 +79,11 @@ function LiveMatch() {
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
   const tickRef = useRef<number | null>(null);
 
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
+  );
+
   const load = useCallback(async () => {
     const [{ data: m }, { data: mp }, { data: ev }] = await Promise.all([
       supabase.from("matches").select("*").eq("id", matchId).single(),
@@ -222,12 +227,6 @@ function LiveMatch() {
       return { ...s, [playerId]: cur };
     });
   }
-
-  // Drag/drop logic
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
-  );
 
   async function onDragEnd(e: DragEndEvent) {
     const draggedId = e.active.id as string; // mp.id
