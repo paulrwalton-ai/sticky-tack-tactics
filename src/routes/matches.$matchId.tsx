@@ -77,6 +77,7 @@ function LiveMatch() {
   const [stats, setStats] = useState<Record<string, Record<StatType, number>>>({});
   const [now, setNow] = useState(Date.now());
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const tickRef = useRef<number | null>(null);
 
   const sensors = useSensors(
@@ -85,15 +86,24 @@ function LiveMatch() {
   );
 
   const load = useCallback(async () => {
-    const [{ data: m }, { data: mp }, { data: ev }] = await Promise.all([
-      supabase.from("matches").select("*").eq("id", matchId).single(),
+    const [{ data: m, error: matchError }, { data: mp }, { data: ev }] = await Promise.all([
+      supabase.from("matches").select("*").eq("id", matchId).maybeSingle(),
       supabase
         .from("match_players")
         .select("id,player_id,location,position_key,time_on_seconds,on_field_since,player:players(id,name,jumper_number)")
         .eq("match_id", matchId),
       supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId),
     ]);
-    if (m) setMatch(m as Match);
+    if (matchError) {
+      setLoadError(matchError.message);
+      return;
+    }
+    if (!m) {
+      setLoadError("This match could not be found.");
+      return;
+    }
+    setLoadError(null);
+    setMatch(m as Match);
     setMps(((mp as any) ?? []).sort((a: MP, b: MP) => a.player.jumper_number - b.player.jumper_number));
     const agg: Record<string, Record<StatType, number>> = {};
     for (const e of (ev ?? []) as any[]) {
@@ -116,6 +126,19 @@ function LiveMatch() {
       };
     }
   }, [match?.timer_running]);
+
+  if (loadError) {
+    return (
+      <AppShell title="Match">
+        <Card className="space-y-3 p-4">
+          <p className="text-sm text-muted-foreground">{loadError}</p>
+          <Button asChild variant="outline">
+            <Link to="/matches">Back to matches</Link>
+          </Button>
+        </Card>
+      </AppShell>
+    );
+  }
 
   if (!match) return <AppShell title="Match"><p>Loading…</p></AppShell>;
 
