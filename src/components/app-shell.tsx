@@ -1,0 +1,55 @@
+import { Link, useNavigate } from "@tanstack/react-router";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { useEffect, type ReactNode } from "react";
+import { Trophy, LogOut, Users, Calendar } from "lucide-react";
+
+export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
+  const { user, loading, signOut } = useAuth();
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!loading && !user) navigate({ to: "/auth" });
+  }, [loading, user, navigate]);
+
+  if (loading || !user) {
+    return (
+      <div className="flex min-h-screen items-center justify-center text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-muted">
+      <header className="sticky top-0 z-30 border-b bg-background">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
+          <Link to="/teams" className="flex items-center gap-2 font-semibold">
+            <Trophy className="h-5 w-5 text-primary" />
+            <span className="hidden sm:inline">Footy Coach</span>
+          </Link>
+          <nav className="flex items-center gap-1">
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/teams">
+                <Users className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Teams</span>
+              </Link>
+            </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/matches">
+                <Calendar className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Matches</span>
+              </Link>
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => signOut()}>
+              <LogOut className="h-4 w-4" />
+            </Button>
+          </nav>
+        </div>
+        {title && (
+          <div className="mx-auto max-w-6xl px-4 pb-3">
+            <h1 className="text-xl font-bold">{title}</h1>
+          </div>
+        )}
+      </header>
+      <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+    </div>
+  );
+}

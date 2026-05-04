@@ -1,0 +1,612 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useRef, useState, useCallback } from "react";
+import { AppShell } from "@/components/app-shell";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { FIELD_POSITIONS, positionLabel } from "@/lib/positions";
+import { Play, Pause, SkipForward, Plus, Minus, Flag } from "lucide-react";
+import { toast } from "sonner";
+import {
+  DndContext,
+  PointerSensor,
+  TouchSensor,
+  useDraggable,
+  useDroppable,
+  useSensor,
+  useSensors,
+  type DragEndEvent,
+} from "@dnd-kit/core";
+
+export const Route = createFileRoute("/matches/$matchId")({
+  component: LiveMatch,
+});
+
+interface Match {
+  id: string;
+  team_id: string;
+  opponent: string;
+  current_quarter: number;
+  status: "setup" | "in_progress" | "completed";
+  timer_running: boolean;
+  quarter_started_at: string | null;
+  quarter_elapsed_seconds: number;
+  quarter_length_seconds: number;
+  team_score_goals: number;
+  team_score_behinds: number;
+  opp_score_goals: number;
+  opp_score_behinds: number;
+  players_on_field: number;
+}
+
+interface MP {
+  id: string;
+  player_id: string;
+  location: "field" | "bench" | "out";
+  position_key: string | null;
+  time_on_seconds: number;
+  on_field_since: string | null;
+  player: { id: string; name: string; jumper_number: number };
+}
+
+type StatType = "kick" | "handball" | "mark" | "tackle" | "goal" | "behind" | "possession";
+
+const STATS: { key: StatType; label: string; short: string }[] = [
+  { key: "kick", label: "Kicks", short: "K" },
+  { key: "handball", label: "Handballs", short: "HB" },
+  { key: "possession", label: "Possessions", short: "P" },
+  { key: "mark", label: "Marks", short: "M" },
+  { key: "tackle", label: "Tackles", short: "T" },
+  { key: "goal", label: "Goals", short: "G" },
+  { key: "behind", label: "Behinds", short: "B" },
+];
+
+function fmt(sec: number) {
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function LiveMatch() {
+  const { matchId } = Route.useParams();
+  const [match, setMatch] = useState<Match | null>(null);
+  const [mps, setMps] = useState<MP[]>([]);
+  const [stats, setStats] = useState<Record<string, Record<StatType, number>>>({});
+  const [now, setNow] = useState(Date.now());
+  const [openPlayer, setOpenPlayer] = useState<string | null>(null);
+  const tickRef = useRef<number | null>(null);
+
+  const load = useCallback(async () => {
+    const [{ data: m }, { data: mp }, { data: ev }] = await Promise.all([
+      supabase.from("matches").select("*").eq("id", matchId).single(),
+      supabase
+        .from("match_players")
+        .select("id,player_id,location,position_key,time_on_seconds,on_field_since,player:players(id,name,jumper_number)")
+        .eq("match_id", matchId),
+      supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId),
+    ]);
+    if (m) setMatch(m as Match);
+    setMps(((mp as any) ?? []).sort((a: MP, b: MP) => a.player.jumper_number - b.player.jumper_number));
+    const agg: Record<string, Record<StatType, number>> = {};
+    for (const e of (ev ?? []) as any[]) {
+      agg[e.player_id] ??= {} as any;
+      agg[e.player_id][e.stat as StatType] = (agg[e.player_id][e.stat as StatType] ?? 0) + e.delta;
+    }
+    setStats(agg);
+  }, [matchId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  // Tick every second when running
+  useEffect(() => {
+    if (match?.timer_running) {
+      tickRef.current = window.setInterval(() => setNow(Date.now()), 500);
+      return () => {
+        if (tickRef.current) clearInterval(tickRef.current);
+      };
+    }
+  }, [match?.timer_running]);
+
+  if (!match) return <AppShell title="Match"><p>Loading…</p></AppShell>;
+
+  const liveAdd =
+    match.timer_running && match.quarter_started_at
+      ? Math.max(0, (now - new Date(match.quarter_started_at).getTime()) / 1000)
+      : 0;
+  const gameClock = match.quarter_elapsed_seconds + liveAdd;
+  const remaining = Math.max(0, match.quarter_length_seconds - gameClock);
+
+  function timeOn(mp: MP) {
+    let s = mp.time_on_seconds;
+    if (match!.timer_running && mp.location === "field" && mp.on_field_since) {
+      s += Math.max(0, (now - new Date(mp.on_field_since).getTime()) / 1000);
+    }
+    return s;
+  }
+
+  async function startTimer() {
+    const startIso = new Date().toISOString();
+    await supabase
+      .from("matches")
+      .update({ timer_running: true, quarter_started_at: startIso, status: "in_progress" })
+      .eq("id", matchId);
+    // mark on_field_since for all field players
+    const fieldIds = mps.filter((m) => m.location === "field").map((m) => m.id);
+    if (fieldIds.length)
+      await supabase.from("match_players").update({ on_field_since: startIso }).in("id", fieldIds);
+    load();
+  }
+
+  async function pauseTimer() {
+    if (!match!.quarter_started_at) return;
+    const elapsed = (Date.now() - new Date(match!.quarter_started_at).getTime()) / 1000;
+    await supabase
+      .from("matches")
+      .update({
+        timer_running: false,
+        quarter_started_at: null,
+        quarter_elapsed_seconds: Math.floor(match!.quarter_elapsed_seconds + elapsed),
+      })
+      .eq("id", matchId);
+    // accumulate time_on for all on-field players
+    const updates = mps
+      .filter((m) => m.location === "field" && m.on_field_since)
+      .map((m) => ({
+        id: m.id,
+        addSec: (Date.now() - new Date(m.on_field_since!).getTime()) / 1000,
+      }));
+    for (const u of updates) {
+      const cur = mps.find((x) => x.id === u.id)!;
+      await supabase
+        .from("match_players")
+        .update({
+          time_on_seconds: Math.floor(cur.time_on_seconds + u.addSec),
+          on_field_since: null,
+        })
+        .eq("id", u.id);
+    }
+    load();
+  }
+
+  async function endQuarter() {
+    if (match!.timer_running) await pauseTimer();
+    if (match!.current_quarter >= 4) {
+      await supabase.from("matches").update({ status: "completed" }).eq("id", matchId);
+    } else {
+      await supabase
+        .from("matches")
+        .update({
+          current_quarter: match!.current_quarter + 1,
+          quarter_elapsed_seconds: 0,
+        })
+        .eq("id", matchId);
+    }
+    load();
+  }
+
+  async function adjScore(side: "team" | "opp", kind: "goal" | "behind", delta: number) {
+    const field =
+      side === "team"
+        ? kind === "goal"
+          ? "team_score_goals"
+          : "team_score_behinds"
+        : kind === "goal"
+          ? "opp_score_goals"
+          : "opp_score_behinds";
+    const cur = (match as any)[field] as number;
+    const nv = Math.max(0, cur + delta);
+    await supabase
+      .from("matches")
+      .update({ [field]: nv } as any)
+      .eq("id", matchId);
+    setMatch({ ...match!, [field]: nv } as Match);
+  }
+
+  async function addStat(playerId: string, stat: StatType, delta: number) {
+    await supabase.from("stat_events").insert({
+      match_id: matchId,
+      player_id: playerId,
+      stat,
+      delta,
+      quarter: match!.current_quarter,
+      game_clock_seconds: Math.floor(gameClock),
+    });
+    setStats((s) => {
+      const cur = { ...(s[playerId] ?? {}) } as Record<StatType, number>;
+      cur[stat] = Math.max(0, (cur[stat] ?? 0) + delta);
+      return { ...s, [playerId]: cur };
+    });
+  }
+
+  // Drag/drop logic
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
+  );
+
+  async function onDragEnd(e: DragEndEvent) {
+    const draggedId = e.active.id as string; // mp.id
+    const overId = e.over?.id as string | undefined;
+    if (!overId) return;
+    const dragged = mps.find((m) => m.id === draggedId);
+    if (!dragged) return;
+
+    const isBench = overId === "bench";
+    const targetPos = isBench ? null : overId.replace("pos-", "");
+    const occupant = !isBench
+      ? mps.find((m) => m.location === "field" && m.position_key === targetPos)
+      : undefined;
+
+    const updates: { id: string; patch: any }[] = [];
+    const nowIso = new Date().toISOString();
+    const running = match!.timer_running;
+
+    function toBench(mp: MP) {
+      const patch: any = { location: "bench", position_key: null };
+      if (running && mp.on_field_since) {
+        const add = (Date.now() - new Date(mp.on_field_since).getTime()) / 1000;
+        patch.time_on_seconds = Math.floor(mp.time_on_seconds + add);
+        patch.on_field_since = null;
+      }
+      return patch;
+    }
+    function toField(mp: MP, pos: string) {
+      const patch: any = { location: "field", position_key: pos };
+      if (running) patch.on_field_since = nowIso;
+      return patch;
+    }
+
+    if (isBench) {
+      if (dragged.location === "bench") return;
+      updates.push({ id: dragged.id, patch: toBench(dragged) });
+    } else {
+      if (occupant && occupant.id !== dragged.id) {
+        // swap
+        if (dragged.location === "field") {
+          updates.push({ id: occupant.id, patch: { ...toField(occupant, dragged.position_key!) } });
+        } else {
+          updates.push({ id: occupant.id, patch: toBench(occupant) });
+        }
+        updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
+      } else {
+        updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
+      }
+
+      // log rotations
+      await supabase.from("rotations").insert({
+        match_id: matchId,
+        player_id: dragged.player_id,
+        from_location: dragged.location,
+        to_location: "field",
+        from_position: dragged.position_key,
+        to_position: targetPos,
+        quarter: match!.current_quarter,
+        game_clock_seconds: Math.floor(gameClock),
+      });
+    }
+
+    for (const u of updates) {
+      await supabase.from("match_players").update(u.patch).eq("id", u.id);
+    }
+    load();
+  }
+
+  const fieldPlayers = mps.filter((m) => m.location === "field");
+  const benchPlayers = mps.filter((m) => m.location === "bench");
+  const teamPts = match.team_score_goals * 6 + match.team_score_behinds;
+  const oppPts = match.opp_score_goals * 6 + match.opp_score_behinds;
+  const openMp = openPlayer ? mps.find((m) => m.id === openPlayer) : null;
+
+  return (
+    <AppShell>
+      <div className="mb-3 flex justify-between text-sm">
+        <Link to="/matches" className="text-muted-foreground hover:underline">
+          ← Matches
+        </Link>
+        <Badge variant={match.status === "completed" ? "secondary" : "default"}>
+          {match.status}
+        </Badge>
+      </div>
+
+      {/* Timer + Score */}
+      <Card className="mb-4 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Quarter</div>
+            <div className="text-2xl font-bold">Q{match.current_quarter}</div>
+          </div>
+          <div className="text-center">
+            <div className="font-mono text-3xl font-bold tabular-nums">{fmt(gameClock)}</div>
+            <div className="text-xs text-muted-foreground">{fmt(remaining)} left</div>
+          </div>
+          <div className="flex gap-1">
+            {match.timer_running ? (
+              <Button size="sm" variant="secondary" onClick={pauseTimer}>
+                <Pause className="h-4 w-4" />
+              </Button>
+            ) : (
+              <Button size="sm" onClick={startTimer} disabled={match.status === "completed"}>
+                <Play className="h-4 w-4" />
+              </Button>
+            )}
+            <Button size="sm" variant="outline" onClick={endQuarter}>
+              <SkipForward className="h-4 w-4" />
+            </Button>
+          </div>
+        </div>
+
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <ScoreEditor label="Us" goals={match.team_score_goals} behinds={match.team_score_behinds} pts={teamPts} onAdj={(k, d) => adjScore("team", k, d)} />
+          <ScoreEditor label={match.opponent || "Opp"} goals={match.opp_score_goals} behinds={match.opp_score_behinds} pts={oppPts} onAdj={(k, d) => adjScore("opp", k, d)} />
+        </div>
+      </Card>
+
+      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+        {/* Ground */}
+        <Card className="mb-4 overflow-hidden p-2">
+          <div
+            className="relative mx-auto"
+            style={{
+              aspectRatio: "2 / 3",
+              maxWidth: 520,
+              background: "radial-gradient(ellipse at center, oklch(0.72 0.15 145) 0%, oklch(0.55 0.15 145) 100%)",
+              borderRadius: "50% / 35%",
+              border: "3px solid white",
+            }}
+          >
+            {/* Centre square */}
+            <div
+              className="absolute border-2 border-white/80"
+              style={{ left: "35%", top: "40%", width: "30%", height: "20%" }}
+            />
+            <div
+              className="absolute rounded-full border-2 border-white/80"
+              style={{ left: "45%", top: "47%", width: "10%", height: "6%" }}
+            />
+            {/* 50m arcs */}
+            <div
+              className="absolute border-2 border-b-0 border-white/60"
+              style={{ left: "20%", top: "0", width: "60%", height: "20%", borderRadius: "0 0 50% 50%" }}
+            />
+            <div
+              className="absolute border-2 border-t-0 border-white/60"
+              style={{ left: "20%", bottom: "0", width: "60%", height: "20%", borderRadius: "50% 50% 0 0" }}
+            />
+
+            {FIELD_POSITIONS.map((pos) => {
+              const occupant = fieldPlayers.find((mp) => mp.position_key === pos.key);
+              return (
+                <PositionSlot
+                  key={pos.key}
+                  posKey={pos.key}
+                  label={pos.short}
+                  x={pos.x}
+                  y={pos.y}
+                  occupant={occupant}
+                  timeOn={occupant ? timeOn(occupant) : 0}
+                  onOpen={(id) => setOpenPlayer(id)}
+                />
+              );
+            })}
+          </div>
+        </Card>
+
+        {/* Bench */}
+        <BenchArea players={benchPlayers} timeOn={timeOn} onOpen={(id) => setOpenPlayer(id)} />
+      </DndContext>
+
+      <Sheet open={!!openMp} onOpenChange={(o) => !o && setOpenPlayer(null)}>
+        <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
+          {openMp && (
+            <>
+              <SheetHeader>
+                <SheetTitle className="flex items-center gap-3">
+                  <span className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
+                    {openMp.player.jumper_number}
+                  </span>
+                  {openMp.player.name}
+                </SheetTitle>
+              </SheetHeader>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
+                <div className="rounded bg-muted p-2">
+                  <div className="text-muted-foreground">Position</div>
+                  <div className="font-medium">
+                    {openMp.location === "field" ? positionLabel(openMp.position_key) : "Bench"}
+                  </div>
+                </div>
+                <div className="rounded bg-muted p-2">
+                  <div className="text-muted-foreground">Time on field</div>
+                  <div className="font-mono font-medium">{fmt(timeOn(openMp))}</div>
+                </div>
+              </div>
+
+              <div className="mt-4 space-y-2">
+                {STATS.map((s) => {
+                  const v = stats[openMp.player_id]?.[s.key] ?? 0;
+                  return (
+                    <div key={s.key} className="flex items-center justify-between rounded border p-2">
+                      <span className="font-medium">{s.label}</span>
+                      <div className="flex items-center gap-2">
+                        <Button
+                          size="icon"
+                          variant="outline"
+                          onClick={() => addStat(openMp.player_id, s.key, -1)}
+                          disabled={v <= 0}
+                        >
+                          <Minus className="h-4 w-4" />
+                        </Button>
+                        <span className="w-8 text-center font-mono text-lg">{v}</span>
+                        <Button size="icon" onClick={() => addStat(openMp.player_id, s.key, 1)}>
+                          <Plus className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </SheetContent>
+      </Sheet>
+
+      {match.status === "completed" && (
+        <Card className="mt-4 p-4 text-center">
+          <Flag className="mx-auto h-6 w-6 text-primary" />
+          <p className="mt-2 font-semibold">Match complete</p>
+          <Button asChild variant="link">
+            <Link to="/matches/$matchId/summary" params={{ matchId }}>
+              View summary
+            </Link>
+          </Button>
+        </Card>
+      )}
+    </AppShell>
+  );
+}
+
+function ScoreEditor({
+  label,
+  goals,
+  behinds,
+  pts,
+  onAdj,
+}: {
+  label: string;
+  goals: number;
+  behinds: number;
+  pts: number;
+  onAdj: (k: "goal" | "behind", d: number) => void;
+}) {
+  return (
+    <div className="rounded border p-2">
+      <div className="text-xs font-medium text-muted-foreground">{label}</div>
+      <div className="font-mono text-lg">
+        {goals}.{behinds} <span className="text-muted-foreground">({pts})</span>
+      </div>
+      <div className="mt-1 flex gap-1">
+        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onAdj("goal", 1)}>
+          +G
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onAdj("goal", -1)}>
+          −G
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onAdj("behind", 1)}>
+          +B
+        </Button>
+        <Button size="sm" variant="outline" className="h-7 px-2" onClick={() => onAdj("behind", -1)}>
+          −B
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+function PositionSlot({
+  posKey,
+  label,
+  x,
+  y,
+  occupant,
+  timeOn,
+  onOpen,
+}: {
+  posKey: string;
+  label: string;
+  x: number;
+  y: number;
+  occupant?: MP;
+  timeOn: number;
+  onOpen: (id: string) => void;
+}) {
+  const { isOver, setNodeRef } = useDroppable({ id: `pos-${posKey}` });
+  return (
+    <div
+      ref={setNodeRef}
+      className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
+        isOver ? "ring-2 ring-yellow-300" : ""
+      }`}
+      style={{ left: `${x}%`, top: `${y}%`, width: 52, height: 52 }}
+    >
+      {occupant ? (
+        <PlayerChip mp={occupant} timeOn={timeOn} onOpen={onOpen} />
+      ) : (
+        <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-dashed border-white/70 text-[10px] font-bold text-white/80">
+          {label}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function BenchArea({
+  players,
+  timeOn,
+  onOpen,
+}: {
+  players: MP[];
+  timeOn: (mp: MP) => number;
+  onOpen: (id: string) => void;
+}) {
+  const { isOver, setNodeRef } = useDroppable({ id: "bench" });
+  return (
+    <Card
+      ref={setNodeRef}
+      className={`p-3 ${isOver ? "ring-2 ring-primary" : ""}`}
+    >
+      <div className="mb-2 flex items-center justify-between">
+        <h3 className="text-sm font-semibold">Bench ({players.length})</h3>
+      </div>
+      {players.length === 0 ? (
+        <p className="text-sm text-muted-foreground">Drag a player here.</p>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          {players.map((mp) => (
+            <div key={mp.id} style={{ width: 56, height: 56 }}>
+              <PlayerChip mp={mp} timeOn={timeOn(mp)} onOpen={onOpen} />
+            </div>
+          ))}
+        </div>
+      )}
+    </Card>
+  );
+}
+
+function PlayerChip({
+  mp,
+  timeOn,
+  onOpen,
+}: {
+  mp: MP;
+  timeOn: number;
+  onOpen: (id: string) => void;
+}) {
+  const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: mp.id });
+  const style = transform
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
+    : undefined;
+  return (
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      {...attributes}
+      style={style}
+      onClick={(e) => {
+        e.stopPropagation();
+        if (!isDragging) onOpen(mp.id);
+      }}
+      className={`flex h-full w-full cursor-grab flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary ${
+        isDragging ? "opacity-70" : ""
+      }`}
+    >
+      <span className="text-sm font-bold leading-none">{mp.player.jumper_number}</span>
+      <span className="mt-0.5 font-mono text-[8px] leading-none text-muted-foreground">
+        {Math.floor(timeOn / 60)}'
+      </span>
+    </div>
+  );
+}

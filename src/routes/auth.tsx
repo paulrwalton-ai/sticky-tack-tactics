@@ -1,0 +1,126 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useState, useEffect } from "react";
+import { useAuth } from "@/lib/auth";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card } from "@/components/ui/card";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/auth")({
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const { user, signIn, signUp } = useAuth();
+  const navigate = useNavigate();
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (user) navigate({ to: "/teams" });
+  }, [user, navigate]);
+
+  const [signInForm, setSignInForm] = useState({ email: "", password: "" });
+  const [signUpForm, setSignUpForm] = useState({ email: "", password: "", displayName: "" });
+
+  async function onSignIn(e: React.FormEvent) {
+    e.preventDefault();
+    setBusy(true);
+    const { error } = await signIn(signInForm.email, signInForm.password);
+    setBusy(false);
+    if (error) toast.error(error);
+  }
+  async function onSignUp(e: React.FormEvent) {
+    e.preventDefault();
+    if (signUpForm.password.length < 6) return toast.error("Password must be 6+ chars");
+    setBusy(true);
+    const { error } = await signUp(signUpForm.email, signUpForm.password, signUpForm.displayName);
+    setBusy(false);
+    if (error) toast.error(error);
+    else toast.success("Account created — signed in.");
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-muted px-4 py-10">
+      <Card className="w-full max-w-md p-6">
+        <div className="mb-6 text-center">
+          <Link to="/" className="text-sm text-muted-foreground hover:underline">
+            ← back
+          </Link>
+          <h1 className="mt-2 text-2xl font-bold">Footy Coach</h1>
+        </div>
+        <Tabs defaultValue="signin">
+          <TabsList className="grid w-full grid-cols-2">
+            <TabsTrigger value="signin">Sign in</TabsTrigger>
+            <TabsTrigger value="signup">Sign up</TabsTrigger>
+          </TabsList>
+          <TabsContent value="signin">
+            <form onSubmit={onSignIn} className="space-y-3 pt-4">
+              <div>
+                <Label htmlFor="si-email">Email</Label>
+                <Input
+                  id="si-email"
+                  type="email"
+                  required
+                  value={signInForm.email}
+                  onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="si-pw">Password</Label>
+                <Input
+                  id="si-pw"
+                  type="password"
+                  required
+                  value={signInForm.password}
+                  onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={busy}>
+                {busy ? "..." : "Sign in"}
+              </Button>
+            </form>
+          </TabsContent>
+          <TabsContent value="signup">
+            <form onSubmit={onSignUp} className="space-y-3 pt-4">
+              <div>
+                <Label htmlFor="su-name">Your name</Label>
+                <Input
+                  id="su-name"
+                  required
+                  value={signUpForm.displayName}
+                  onChange={(e) => setSignUpForm({ ...signUpForm, displayName: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="su-email">Email</Label>
+                <Input
+                  id="su-email"
+                  type="email"
+                  required
+                  value={signUpForm.email}
+                  onChange={(e) => setSignUpForm({ ...signUpForm, email: e.target.value })}
+                />
+              </div>
+              <div>
+                <Label htmlFor="su-pw">Password</Label>
+                <Input
+                  id="su-pw"
+                  type="password"
+                  required
+                  minLength={6}
+                  value={signUpForm.password}
+                  onChange={(e) => setSignUpForm({ ...signUpForm, password: e.target.value })}
+                />
+              </div>
+              <Button type="submit" className="w-full" disabled={busy}>
+                {busy ? "..." : "Create account"}
+              </Button>
+            </form>
+          </TabsContent>
+        </Tabs>
+      </Card>
+    </main>
+  );
+}
