@@ -251,20 +251,18 @@ function LiveMatch() {
     });
   }
 
-  async function onDragEnd(e: DragEndEvent) {
-    const draggedId = e.active.id as string; // mp.id
-    const overId = e.over?.id as string | undefined;
-    if (!overId) return;
+  async function movePlayer(draggedId: string, target: "bench" | string /* position key */) {
     const dragged = mps.find((m) => m.id === draggedId);
     if (!dragged) return;
+    const isBench = target === "bench";
+    const targetPos = isBench ? null : target;
+    if (!isBench && dragged.location === "field" && dragged.position_key === targetPos) return;
+    if (isBench && dragged.location === "bench") return;
 
-    const isBench = overId === "bench";
-    const targetPos = isBench ? null : overId.replace("pos-", "");
     const occupant = !isBench
-      ? mps.find((m) => m.location === "field" && m.position_key === targetPos)
+      ? mps.find((m) => m.location === "field" && m.position_key === targetPos && m.id !== dragged.id)
       : undefined;
 
-    const updates: { id: string; patch: any }[] = [];
     const nowIso = new Date().toISOString();
     const running = match!.timer_running;
 
@@ -279,43 +277,56 @@ function LiveMatch() {
     }
     function toField(mp: MP, pos: string) {
       const patch: any = { location: "field", position_key: pos };
-      if (running) patch.on_field_since = nowIso;
+      if (running && !mp.on_field_since) patch.on_field_since = nowIso;
       return patch;
     }
 
+    const updates: { id: string; patch: any }[] = [];
     if (isBench) {
-      if (dragged.location === "bench") return;
       updates.push({ id: dragged.id, patch: toBench(dragged) });
     } else {
-      if (occupant && occupant.id !== dragged.id) {
-        // swap
+      if (occupant) {
+        // swap: occupant takes dragged's old spot (or bench)
         if (dragged.location === "field") {
-          updates.push({ id: occupant.id, patch: { ...toField(occupant, dragged.position_key!) } });
+          updates.push({ id: occupant.id, patch: toField(occupant, dragged.position_key!) });
         } else {
           updates.push({ id: occupant.id, patch: toBench(occupant) });
         }
-        updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
-      } else {
-        updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
       }
-
-      // log rotations
-      await supabase.from("rotations").insert({
-        match_id: matchId,
-        player_id: dragged.player_id,
-        from_location: dragged.location,
-        to_location: "field",
-        from_position: dragged.position_key,
-        to_position: targetPos,
-        quarter: match!.current_quarter,
-        game_clock_seconds: Math.floor(gameClock),
-      });
+      updates.push({ id: dragged.id, patch: toField(dragged, targetPos!) });
     }
+
+    // optimistic UI
+    setMps((prev) =>
+      prev.map((m) => {
+        const u = updates.find((u) => u.id === m.id);
+        return u ? { ...m, ...u.patch } : m;
+      })
+    );
+
+    await supabase.from("rotations").insert({
+      match_id: matchId,
+      player_id: dragged.player_id,
+      from_location: dragged.location,
+      to_location: isBench ? "bench" : "field",
+      from_position: dragged.position_key,
+      to_position: targetPos,
+      quarter: match!.current_quarter,
+      game_clock_seconds: Math.floor(gameClock),
+    });
 
     for (const u of updates) {
       await supabase.from("match_players").update(u.patch).eq("id", u.id);
     }
     load();
+  }
+
+  function onDragEnd(e: DragEndEvent) {
+    const draggedId = e.active.id as string;
+    const overId = e.over?.id as string | undefined;
+    if (!overId) return;
+    const target = overId === "bench" ? "bench" : overId.replace("pos-", "");
+    movePlayer(draggedId, target);
   }
 
   const fieldPlayers = mps.filter((m) => m.location === "field");
@@ -445,6 +456,49 @@ function LiveMatch() {
                   <div className="text-muted-foreground">Time on field</div>
                   <div className="font-mono font-medium">{fmt(timeOn(openMp))}</div>
                 </div>
+              </div>
+
+              <div className="mt-4">
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                  Move to position
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {FIELD_POSITIONS.map((pos) => {
+                    const occupant = mps.find(
+                      (m) => m.location === "field" && m.position_key === pos.key
+                    );
+                    const isCurrent =
+                      openMp.location === "field" && openMp.position_key === pos.key;
+                    return (
+                      <Button
+                        key={pos.key}
+                        size="sm"
+                        variant={isCurrent ? "default" : "outline"}
+                        className="h-auto flex-col py-1.5 text-[10px] leading-tight"
+                        disabled={isCurrent}
+                        onClick={async () => {
+                          await movePlayer(openMp.id, pos.key);
+                        }}
+                      >
+                        <span className="font-semibold">{pos.short}</span>
+                        <span className="text-[9px] opacity-70">
+                          {occupant ? `#${occupant.player.jumper_number}` : "open"}
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2 w-full"
+                  disabled={openMp.location === "bench"}
+                  onClick={async () => {
+                    await movePlayer(openMp.id, "bench");
+                  }}
+                >
+                  Send to bench
+                </Button>
               </div>
 
               <div className="mt-4 space-y-2">
@@ -608,20 +662,31 @@ function PlayerChip({
   onOpen: (id: string) => void;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: mp.id });
+  const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const style = transform
-    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50 }
-    : undefined;
+    ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50, touchAction: "none" as const }
+    : { touchAction: "none" as const };
   return (
     <div
       ref={setNodeRef}
       {...listeners}
       {...attributes}
       style={style}
-      onClick={(e) => {
-        e.stopPropagation();
-        if (!isDragging) onOpen(mp.id);
+      onPointerDownCapture={(e) => {
+        downRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
       }}
-      className={`flex h-full w-full cursor-grab flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary ${
+      onPointerUp={(e) => {
+        const d = downRef.current;
+        downRef.current = null;
+        if (!d) return;
+        const dx = Math.abs(e.clientX - d.x);
+        const dy = Math.abs(e.clientY - d.y);
+        const dt = Date.now() - d.t;
+        if (!isDragging && dx < 5 && dy < 5 && dt < 400) {
+          onOpen(mp.id);
+        }
+      }}
+      className={`flex h-full w-full cursor-grab select-none flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary ${
         isDragging ? "opacity-70" : ""
       }`}
     >
