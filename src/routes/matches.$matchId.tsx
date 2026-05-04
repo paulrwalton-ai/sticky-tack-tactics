@@ -458,6 +458,49 @@ function LiveMatch() {
                 </div>
               </div>
 
+              <div className="mt-4">
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                  Move to position
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {FIELD_POSITIONS.map((pos) => {
+                    const occupant = mps.find(
+                      (m) => m.location === "field" && m.position_key === pos.key
+                    );
+                    const isCurrent =
+                      openMp.location === "field" && openMp.position_key === pos.key;
+                    return (
+                      <Button
+                        key={pos.key}
+                        size="sm"
+                        variant={isCurrent ? "default" : "outline"}
+                        className="h-auto flex-col py-1.5 text-[10px] leading-tight"
+                        disabled={isCurrent}
+                        onClick={async () => {
+                          await movePlayer(openMp.id, pos.key);
+                        }}
+                      >
+                        <span className="font-semibold">{pos.short}</span>
+                        <span className="text-[9px] opacity-70">
+                          {occupant ? `#${occupant.player.jumper_number}` : "open"}
+                        </span>
+                      </Button>
+                    );
+                  })}
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  className="mt-2 w-full"
+                  disabled={openMp.location === "bench"}
+                  onClick={async () => {
+                    await movePlayer(openMp.id, "bench");
+                  }}
+                >
+                  Send to bench
+                </Button>
+              </div>
+
               <div className="mt-4 space-y-2">
                 {STATS.map((s) => {
                   const v = stats[openMp.player_id]?.[s.key] ?? 0;
