@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { positionLabel } from "@/lib/positions";
 import { toast } from "sonner";
+import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 
 export const Route = createFileRoute("/matches/$matchId/stats")({
   component: StatsPortal,
