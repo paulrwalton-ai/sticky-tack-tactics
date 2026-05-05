@@ -18,6 +18,7 @@ import { Route as TeamsTeamIdRouteImport } from './routes/teams.$teamId'
 import { Route as MatchesNewRouteImport } from './routes/matches.new'
 import { Route as MatchesMatchIdRouteImport } from './routes/matches.$matchId'
 import { Route as MatchesMatchIdSummaryRouteImport } from './routes/matches.$matchId.summary'
+import { Route as MatchesMatchIdStatsRouteImport } from './routes/matches.$matchId.stats'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -64,6 +65,11 @@ const MatchesMatchIdSummaryRoute = MatchesMatchIdSummaryRouteImport.update({
   path: '/summary',
   getParentRoute: () => MatchesMatchIdRoute,
 } as any)
+const MatchesMatchIdStatsRoute = MatchesMatchIdStatsRouteImport.update({
+  id: '/stats',
+  path: '/stats',
+  getParentRoute: () => MatchesMatchIdRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -74,6 +80,7 @@ export interface FileRoutesByFullPath {
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/matches/': typeof MatchesIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
 }
 export interface FileRoutesByTo {
@@ -85,6 +92,7 @@ export interface FileRoutesByTo {
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/matches': typeof MatchesIndexRoute
   '/teams': typeof TeamsIndexRoute
+  '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
 }
 export interface FileRoutesById {
@@ -97,6 +105,7 @@ export interface FileRoutesById {
   '/teams/$teamId': typeof TeamsTeamIdRoute
   '/matches/': typeof MatchesIndexRoute
   '/teams/': typeof TeamsIndexRoute
+  '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
 }
 export interface FileRouteTypes {
@@ -110,6 +119,7 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/matches/'
     | '/teams/'
+    | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -121,6 +131,7 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/matches'
     | '/teams'
+    | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
   id:
     | '__root__'
@@ -132,6 +143,7 @@ export interface FileRouteTypes {
     | '/teams/$teamId'
     | '/matches/'
     | '/teams/'
+    | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
   fileRoutesById: FileRoutesById
 }
@@ -211,14 +223,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchesMatchIdSummaryRouteImport
       parentRoute: typeof MatchesMatchIdRoute
     }
+    '/matches/$matchId/stats': {
+      id: '/matches/$matchId/stats'
+      path: '/stats'
+      fullPath: '/matches/$matchId/stats'
+      preLoaderRoute: typeof MatchesMatchIdStatsRouteImport
+      parentRoute: typeof MatchesMatchIdRoute
+    }
   }
 }
 
 interface MatchesMatchIdRouteChildren {
+  MatchesMatchIdStatsRoute: typeof MatchesMatchIdStatsRoute
   MatchesMatchIdSummaryRoute: typeof MatchesMatchIdSummaryRoute
 }
 
 const MatchesMatchIdRouteChildren: MatchesMatchIdRouteChildren = {
+  MatchesMatchIdStatsRoute: MatchesMatchIdStatsRoute,
   MatchesMatchIdSummaryRoute: MatchesMatchIdSummaryRoute,
 }
 
@@ -239,3 +260,12 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { createStart } from '@tanstack/react-start'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+  }
+}
