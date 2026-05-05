@@ -2,10 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { Trophy, LogOut, Users, Calendar } from "lucide-react";
+import { Trophy, LogOut, Users, Calendar, Shield } from "lucide-react";
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
