@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { positionLabel } from "@/lib/positions";
 import { toast } from "sonner";
+import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 
 export const Route = createFileRoute("/matches/$matchId/stats")({
   component: StatsPortal,
@@ -77,6 +78,16 @@ function StatsPortal() {
     if (error) toast.error(error.message);
   }
 
+  async function applyVoice(actions: VoiceAction[]) {
+    for (const a of actions) {
+      if (a.type !== "add_stat") continue;
+      const delta = a.delta ?? 1;
+      await tap(a.player_id, a.stat as StatType);
+      // tap adds 1; if delta>1 add the rest
+      for (let i = 1; i < delta; i++) await tap(a.player_id, a.stat as StatType);
+    }
+  }
+
   if (!match) return <AppShell title="Stats"><p>Loading…</p></AppShell>;
 
   const teamTotals = rows.reduce(
@@ -90,13 +101,24 @@ function StatsPortal() {
   );
   const teamPts = teamTotals.goals * 6 + teamTotals.behinds;
 
+  const voicePlayers = rows.map((r) => ({
+    player_id: r.player_id,
+    name: r.player.name,
+    jumper_number: r.player.jumper_number,
+    location: r.location,
+    position_key: r.position_key,
+  }));
+
   return (
     <AppShell title="Stats portal">
       <div className="mb-3 flex items-center justify-between text-sm">
         <Link to="/matches/$matchId" params={{ matchId }} className="text-muted-foreground hover:underline">
           ← Match view
         </Link>
-        <Badge>Q{match.current_quarter}</Badge>
+        <div className="flex items-center gap-2">
+          <VoiceCommandButton players={voicePlayers} onActions={applyVoice} allow={["add_stat"]} />
+          <Badge>Q{match.current_quarter}</Badge>
+        </div>
       </div>
 
       <Card className="sticky top-[57px] z-20 mb-3 flex items-center justify-between p-3">
