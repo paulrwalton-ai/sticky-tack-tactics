@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { FIELD_POSITIONS, positionLabel } from "@/lib/positions";
 import { Play, Pause, SkipForward, Plus, Minus, Flag } from "lucide-react";
 import { toast } from "sonner";
+import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 import {
   DndContext,
   PointerSensor,
