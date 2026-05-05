@@ -38,6 +38,13 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 <Calendar className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Matches</span>
               </Link>
             </Button>
+            {isAdmin && (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/admin">
+                  <Shield className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Admin</span>
+                </Link>
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={() => signOut()}>
               <LogOut className="h-4 w-4" />
             </Button>
