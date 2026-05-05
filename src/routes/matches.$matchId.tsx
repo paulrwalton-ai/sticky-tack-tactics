@@ -343,6 +343,25 @@ function LiveMatch() {
           ← Matches
         </Link>
         <div className="flex items-center gap-2">
+          <VoiceCommandButton
+            players={mps.map((m) => ({
+              player_id: m.player_id,
+              name: m.player.name,
+              jumper_number: m.player.jumper_number,
+              location: m.location,
+              position_key: m.position_key,
+            }))}
+            onActions={async (actions: VoiceAction[]) => {
+              for (const a of actions) {
+                if (a.type === "add_stat") {
+                  await addStat(a.player_id, a.stat as StatType, a.delta ?? 1);
+                } else if (a.type === "move_player") {
+                  const mp = mps.find((m) => m.player_id === a.player_id);
+                  if (mp) await movePlayer(mp.id, a.position);
+                }
+              }
+            }}
+          />
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/stats" params={{ matchId }}>Stats portal</Link>
           </Button>
