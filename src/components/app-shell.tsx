@@ -2,10 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { Trophy, LogOut, Users, Calendar } from "lucide-react";
+import { Trophy, LogOut, Users, Calendar, Shield } from "lucide-react";
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, isAdmin } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -38,6 +38,13 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 <Calendar className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Matches</span>
               </Link>
             </Button>
+            {isAdmin && (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/admin">
+                  <Shield className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Admin</span>
+                </Link>
+              </Button>
+            )}
             <Button variant="ghost" size="sm" onClick={() => signOut()}>
               <LogOut className="h-4 w-4" />
             </Button>

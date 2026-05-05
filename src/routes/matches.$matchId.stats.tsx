@@ -1,0 +1,152 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState, useCallback } from "react";
+import { AppShell } from "@/components/app-shell";
+import { supabase } from "@/integrations/supabase/client";
+import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { positionLabel } from "@/lib/positions";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/matches/$matchId/stats")({
+  component: StatsPortal,
+});
+
+type StatType = "possession" | "kick" | "handball" | "mark" | "tackle" | "behind" | "goal";
+
+const BUTTONS: { key: StatType; label: string; cls: string }[] = [
+  { key: "possession", label: "P", cls: "bg-secondary text-secondary-foreground" },
+  { key: "kick", label: "K", cls: "bg-secondary text-secondary-foreground" },
+  { key: "handball", label: "HB", cls: "bg-secondary text-secondary-foreground" },
+  { key: "mark", label: "M", cls: "bg-secondary text-secondary-foreground" },
+  { key: "tackle", label: "T", cls: "bg-secondary text-secondary-foreground" },
+  { key: "behind", label: "B", cls: "bg-amber-500 text-white" },
+  { key: "goal", label: "G", cls: "bg-primary text-primary-foreground" },
+];
+
+interface Row {
+  id: string;
+  player_id: string;
+  location: string;
+  position_key: string | null;
+  player: { name: string; jumper_number: number };
+}
+
+function StatsPortal() {
+  const { matchId } = Route.useParams();
+  const [match, setMatch] = useState<any>(null);
+  const [rows, setRows] = useState<Row[]>([]);
+  const [stats, setStats] = useState<Record<string, Record<StatType, number>>>({});
+
+  const load = useCallback(async () => {
+    const [{ data: m }, { data: mp }, { data: ev }] = await Promise.all([
+      supabase.from("matches").select("*").eq("id", matchId).maybeSingle(),
+      supabase
+        .from("match_players")
+        .select("id,player_id,location,position_key,player:players(name,jumper_number)")
+        .eq("match_id", matchId),
+      supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId),
+    ]);
+    setMatch(m);
+    setRows(((mp as any) ?? []).sort((a: Row, b: Row) => a.player.jumper_number - b.player.jumper_number));
+    const agg: Record<string, Record<StatType, number>> = {};
+    for (const e of (ev ?? []) as any[]) {
+      agg[e.player_id] ??= {} as any;
+      agg[e.player_id][e.stat as StatType] = (agg[e.player_id][e.stat as StatType] ?? 0) + e.delta;
+    }
+    setStats(agg);
+  }, [matchId]);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function tap(playerId: string, stat: StatType) {
+    setStats((s) => {
+      const cur = { ...(s[playerId] ?? {}) } as Record<StatType, number>;
+      cur[stat] = (cur[stat] ?? 0) + 1;
+      return { ...s, [playerId]: cur };
+    });
+    const { error } = await supabase.from("stat_events").insert({
+      match_id: matchId,
+      player_id: playerId,
+      stat,
+      delta: 1,
+      quarter: match?.current_quarter ?? 1,
+    });
+    if (error) toast.error(error.message);
+  }
+
+  if (!match) return <AppShell title="Stats"><p>Loading…</p></AppShell>;
+
+  const teamTotals = rows.reduce(
+    (acc, r) => {
+      const s = stats[r.player_id] ?? ({} as any);
+      acc.goals += s.goal ?? 0;
+      acc.behinds += s.behind ?? 0;
+      return acc;
+    },
+    { goals: 0, behinds: 0 }
+  );
+  const teamPts = teamTotals.goals * 6 + teamTotals.behinds;
+
+  return (
+    <AppShell title="Stats portal">
+      <div className="mb-3 flex items-center justify-between text-sm">
+        <Link to="/matches/$matchId" params={{ matchId }} className="text-muted-foreground hover:underline">
+          ← Match view
+        </Link>
+        <Badge>Q{match.current_quarter}</Badge>
+      </div>
+
+      <Card className="sticky top-[57px] z-20 mb-3 flex items-center justify-between p-3">
+        <div>
+          <div className="text-xs uppercase text-muted-foreground">Team score</div>
+          <div className="font-mono text-2xl font-bold">
+            {teamTotals.goals}.{teamTotals.behinds}{" "}
+            <span className="text-muted-foreground">({teamPts})</span>
+          </div>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/matches/$matchId/summary" params={{ matchId }}>End-of-game totals</Link>
+        </Button>
+      </Card>
+
+      <div className="space-y-2">
+        {rows.map((r) => {
+          const s = stats[r.player_id] ?? ({} as any);
+          return (
+            <Card key={r.id} className="p-2">
+              <div className="mb-1.5 flex items-center gap-2">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary text-sm font-bold text-primary-foreground">
+                  {r.player.jumper_number}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-semibold">{r.player.name}</div>
+                  <div className="text-[11px] text-muted-foreground">
+                    {r.location === "field" ? positionLabel(r.position_key) : "Bench"}
+                  </div>
+                </div>
+                <div className="text-right text-[10px] text-muted-foreground">
+                  G{s.goal ?? 0} · B{s.behind ?? 0}
+                </div>
+              </div>
+              <div className="grid grid-cols-7 gap-1">
+                {BUTTONS.map((b) => (
+                  <button
+                    key={b.key}
+                    onClick={() => tap(r.player_id, b.key)}
+                    className={`flex flex-col items-center justify-center rounded-md py-2 text-xs font-bold active:scale-95 transition-transform ${b.cls}`}
+                  >
+                    <span>{b.label}</span>
+                    <span className="text-[10px] font-mono opacity-90">{s[b.key] ?? 0}</span>
+                  </button>
+                ))}
+              </div>
+            </Card>
+          );
+        })}
+      </div>
+    </AppShell>
+  );
+}

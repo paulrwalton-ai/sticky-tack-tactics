@@ -341,9 +341,14 @@ function LiveMatch() {
         <Link to="/matches" className="text-muted-foreground hover:underline">
           ← Matches
         </Link>
-        <Badge variant={match.status === "completed" ? "secondary" : "default"}>
-          {match.status}
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button asChild size="sm" variant="outline">
+            <Link to="/matches/$matchId/stats" params={{ matchId }}>Stats portal</Link>
+          </Button>
+          <Badge variant={match.status === "completed" ? "secondary" : "default"}>
+            {match.status}
+          </Badge>
+        </div>
       </div>
 
       {/* Timer + Score */}
