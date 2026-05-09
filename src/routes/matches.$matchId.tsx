@@ -81,6 +81,7 @@ function LiveMatch() {
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const tickRef = useRef<number | null>(null);
+  const [drawing, setDrawing] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
