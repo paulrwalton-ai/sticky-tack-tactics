@@ -8,9 +8,10 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { FIELD_POSITIONS, positionLabel } from "@/lib/positions";
-import { Play, Pause, SkipForward, Plus, Minus, Flag } from "lucide-react";
+import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil } from "lucide-react";
 import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
+import { DrawOverlay } from "@/components/draw-overlay";
 import {
   DndContext,
   PointerSensor,
@@ -80,6 +81,7 @@ function LiveMatch() {
   const [openPlayer, setOpenPlayer] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const tickRef = useRef<number | null>(null);
+  const [drawing, setDrawing] = useState(false);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -362,6 +364,14 @@ function LiveMatch() {
               }
             }}
           />
+          <Button
+            size="sm"
+            variant={drawing ? "default" : "outline"}
+            onClick={() => setDrawing((d) => !d)}
+            aria-label="Draw on field"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/stats" params={{ matchId }}>Stats portal</Link>
           </Button>
@@ -451,6 +461,7 @@ function LiveMatch() {
                 />
               );
             })}
+            <DrawOverlay active={drawing} onClose={() => setDrawing(false)} />
           </div>
         </Card>
 
