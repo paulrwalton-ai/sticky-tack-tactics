@@ -461,6 +461,7 @@ function LiveMatch() {
                 />
               );
             })}
+            <DrawOverlay active={drawing} onClose={() => setDrawing(false)} />
           </div>
         </Card>
 
