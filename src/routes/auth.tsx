@@ -40,6 +40,16 @@ function AuthPage() {
     if (error) toast.error(error);
     else toast.success("Account created — signed in.");
   }
+  async function onForgotPassword() {
+    if (!signInForm.email) return toast.error("Enter your email above first");
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(signInForm.email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else toast.success("Password reset email sent. Check your inbox.");
+  }
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-muted px-4 py-10">
