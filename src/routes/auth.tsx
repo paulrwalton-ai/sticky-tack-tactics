@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+// reset flow uses 6-digit OTP on /reset-password
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -44,12 +45,13 @@ function AuthPage() {
   async function onForgotPassword() {
     if (!signInForm.email) return toast.error("Enter your email above first");
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(signInForm.email, {
-      redirectTo: `${window.location.origin}/reset-password`,
-    });
+    const { error } = await supabase.auth.resetPasswordForEmail(signInForm.email);
     setBusy(false);
     if (error) toast.error(error.message);
-    else toast.success("Password reset email sent. Check your inbox.");
+    else {
+      toast.success("Reset code sent. Check your email.");
+      navigate({ to: "/reset-password", search: { email: signInForm.email } });
+    }
   }
 
   return (
