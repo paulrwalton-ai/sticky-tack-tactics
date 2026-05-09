@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -39,6 +40,16 @@ function AuthPage() {
     setBusy(false);
     if (error) toast.error(error);
     else toast.success("Account created — signed in.");
+  }
+  async function onForgotPassword() {
+    if (!signInForm.email) return toast.error("Enter your email above first");
+    setBusy(true);
+    const { error } = await supabase.auth.resetPasswordForEmail(signInForm.email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
+    setBusy(false);
+    if (error) toast.error(error.message);
+    else toast.success("Password reset email sent. Check your inbox.");
   }
 
   return (
@@ -80,6 +91,14 @@ function AuthPage() {
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "..." : "Sign in"}
               </Button>
+              <button
+                type="button"
+                className="w-full text-center text-sm text-muted-foreground hover:underline"
+                onClick={onForgotPassword}
+                disabled={busy}
+              >
+                Forgot password?
+              </button>
             </form>
           </TabsContent>
           <TabsContent value="signup">
