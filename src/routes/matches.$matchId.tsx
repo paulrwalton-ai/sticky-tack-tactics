@@ -364,6 +364,14 @@ function LiveMatch() {
               }
             }}
           />
+          <Button
+            size="sm"
+            variant={drawing ? "default" : "outline"}
+            onClick={() => setDrawing((d) => !d)}
+            aria-label="Draw on field"
+          >
+            <Pencil className="h-4 w-4" />
+          </Button>
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/stats" params={{ matchId }}>Stats portal</Link>
           </Button>
