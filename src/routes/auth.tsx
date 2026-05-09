@@ -80,6 +80,14 @@ function AuthPage() {
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "..." : "Sign in"}
               </Button>
+              <button
+                type="button"
+                className="w-full text-center text-sm text-muted-foreground hover:underline"
+                onClick={onForgotPassword}
+                disabled={busy}
+              >
+                Forgot password?
+              </button>
             </form>
           </TabsContent>
           <TabsContent value="signup">
