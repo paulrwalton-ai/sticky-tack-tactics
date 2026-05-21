@@ -210,11 +210,11 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
         size="sm"
         variant={holdListening ? "destructive" : "outline"}
         disabled={tapListening}
-        title="Hold to keep mic open for multiple commands"
-        {...holdHandlers}
+        title="Toggle mic to stay open for multiple commands"
+        onClick={toggleHold}
       >
         <Mic className="mr-1 h-4 w-4" />
-        {holdListening ? "Listening…" : "Hold"}
+        {holdListening ? "Stop" : "Multi"}
       </Button>
     </div>
   );
