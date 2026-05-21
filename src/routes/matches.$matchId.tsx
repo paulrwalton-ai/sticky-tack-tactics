@@ -538,7 +538,22 @@ function LiveMatch() {
                 </Button>
               </div>
 
+              <div className="mt-4">
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                  Position history
+                </div>
+                <PlayerStints
+                  matchId={matchId}
+                  playerId={openMp.player_id}
+                  currentLocation={openMp.location}
+                  currentPosition={openMp.position_key}
+                  currentQuarter={match.current_quarter}
+                  currentGameClock={Math.floor(gameClock)}
+                />
+              </div>
+
               <div className="mt-4 space-y-2">
+
                 {STATS.map((s) => {
                   const v = stats[openMp.player_id]?.[s.key] ?? 0;
                   return (
