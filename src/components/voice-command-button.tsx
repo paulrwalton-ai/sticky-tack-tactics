@@ -167,6 +167,15 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
     }
   }, []);
 
+  const toggleHold = useCallback(() => {
+    if (holdListening) {
+      stopHold();
+    } else {
+      if (tapListening) stopTap();
+      startHold();
+    }
+  }, [holdListening, tapListening, stopHold, stopTap, startHold]);
+
   useEffect(
     () => () => {
       tapRecRef.current?.abort?.();
@@ -177,18 +186,6 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
   );
 
   if (!supported) return null;
-
-  const holdHandlers = {
-    onPointerDown: (e: React.PointerEvent) => {
-      e.preventDefault();
-      startHold();
-    },
-    onPointerUp: () => stopHold(),
-    onPointerLeave: () => {
-      if (holdListening) stopHold();
-    },
-    onPointerCancel: () => stopHold(),
-  };
 
   return (
     <div className="flex items-center gap-1">
