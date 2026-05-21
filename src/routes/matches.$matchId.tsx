@@ -12,6 +12,7 @@ import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil } from "lucide-reac
 import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 import { DrawOverlay } from "@/components/draw-overlay";
+import { PlayerStints } from "@/components/player-stints";
 import {
   DndContext,
   PointerSensor,
