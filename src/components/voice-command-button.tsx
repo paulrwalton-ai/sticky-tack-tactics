@@ -28,9 +28,13 @@ interface Props {
 type SR = any;
 
 export function VoiceCommandButton({ players, onActions, allow }: Props) {
-  const [listening, setListening] = useState(false);
+  const [tapListening, setTapListening] = useState(false);
+  const [holdListening, setHoldListening] = useState(false);
   const [working, setWorking] = useState(false);
-  const recRef = useRef<SR | null>(null);
+  const tapRecRef = useRef<SR | null>(null);
+  const holdRecRef = useRef<SR | null>(null);
+  const playersRef = useRef(players);
+  playersRef.current = players;
 
   const supported =
     typeof window !== "undefined" &&
@@ -43,7 +47,7 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
         const { data, error } = await supabase.functions.invoke("voice-command", {
           body: {
             transcript: text,
-            players,
+            players: playersRef.current,
             positions: FIELD_POSITIONS.map((p) => ({
               key: p.key,
               label: p.label,
@@ -66,10 +70,10 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
         setWorking(false);
       }
     },
-    [players, onActions, allow],
+    [onActions, allow],
   );
 
-  const start = useCallback(() => {
+  const startTap = useCallback(() => {
     if (!supported) {
       toast.error("Voice not supported on this browser");
       return;
@@ -88,39 +92,133 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
     };
     rec.onerror = (e: any) => {
       toast.error(`Mic error: ${e.error ?? "unknown"}`);
-      setListening(false);
+      setTapListening(false);
     };
-    rec.onend = () => setListening(false);
-    recRef.current = rec;
-    setListening(true);
+    rec.onend = () => setTapListening(false);
+    tapRecRef.current = rec;
+    setTapListening(true);
     rec.start();
   }, [supported, handleTranscript]);
 
-  const stop = useCallback(() => {
-    recRef.current?.stop?.();
-    setListening(false);
+  const stopTap = useCallback(() => {
+    tapRecRef.current?.stop?.();
+    setTapListening(false);
   }, []);
 
-  useEffect(() => () => recRef.current?.abort?.(), []);
+  const startHold = useCallback(() => {
+    if (!supported) {
+      toast.error("Voice not supported on this browser");
+      return;
+    }
+    if (tapListening) stopTap();
+    const Ctor =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    const rec: SR = new Ctor();
+    rec.lang = "en-AU";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.continuous = true;
+    rec.onresult = (e: any) => {
+      for (let i = e.resultIndex; i < e.results.length; i++) {
+        const res = e.results[i];
+        if (res.isFinal) {
+          const text = res[0].transcript as string;
+          if (text.trim()) {
+            toast.message("Heard", { description: text });
+            handleTranscript(text);
+          }
+        }
+      }
+    };
+    rec.onerror = (e: any) => {
+      if (e.error !== "no-speech" && e.error !== "aborted") {
+        toast.error(`Mic error: ${e.error ?? "unknown"}`);
+      }
+    };
+    rec.onend = () => {
+      // If user is still holding, restart automatically
+      if (holdRecRef.current === rec) {
+        try {
+          rec.start();
+        } catch {
+          // ignore – race on stop
+        }
+      }
+    };
+    holdRecRef.current = rec;
+    setHoldListening(true);
+    try {
+      rec.start();
+    } catch (err: any) {
+      toast.error(err.message ?? "Could not start mic");
+      holdRecRef.current = null;
+      setHoldListening(false);
+    }
+  }, [supported, handleTranscript, tapListening, stopTap]);
+
+  const stopHold = useCallback(() => {
+    const rec = holdRecRef.current;
+    holdRecRef.current = null;
+    setHoldListening(false);
+    try {
+      rec?.stop?.();
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  useEffect(
+    () => () => {
+      tapRecRef.current?.abort?.();
+      holdRecRef.current = null;
+      // best-effort cleanup
+    },
+    [],
+  );
 
   if (!supported) return null;
 
+  const holdHandlers = {
+    onPointerDown: (e: React.PointerEvent) => {
+      e.preventDefault();
+      startHold();
+    },
+    onPointerUp: () => stopHold(),
+    onPointerLeave: () => {
+      if (holdListening) stopHold();
+    },
+    onPointerCancel: () => stopHold(),
+  };
+
   return (
-    <Button
-      type="button"
-      size="sm"
-      variant={listening ? "destructive" : "secondary"}
-      onClick={listening ? stop : start}
-      disabled={working}
-    >
-      {working ? (
-        <Loader2 className="mr-1 h-4 w-4 animate-spin" />
-      ) : listening ? (
-        <MicOff className="mr-1 h-4 w-4" />
-      ) : (
+    <div className="flex items-center gap-1">
+      <Button
+        type="button"
+        size="sm"
+        variant={tapListening ? "destructive" : "secondary"}
+        onClick={tapListening ? stopTap : startTap}
+        disabled={working || holdListening}
+      >
+        {working ? (
+          <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+        ) : tapListening ? (
+          <MicOff className="mr-1 h-4 w-4" />
+        ) : (
+          <Mic className="mr-1 h-4 w-4" />
+        )}
+        {working ? "…" : tapListening ? "Stop" : "Voice"}
+      </Button>
+      <Button
+        type="button"
+        size="sm"
+        variant={holdListening ? "destructive" : "outline"}
+        disabled={tapListening}
+        title="Hold to keep mic open for multiple commands"
+        {...holdHandlers}
+      >
         <Mic className="mr-1 h-4 w-4" />
-      )}
-      {working ? "Thinking…" : listening ? "Listening" : "Voice"}
-    </Button>
+        {holdListening ? "Listening…" : "Hold"}
+      </Button>
+    </div>
   );
 }
