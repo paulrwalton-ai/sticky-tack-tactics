@@ -167,6 +167,15 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
     }
   }, []);
 
+  const toggleHold = useCallback(() => {
+    if (holdListening) {
+      stopHold();
+    } else {
+      if (tapListening) stopTap();
+      startHold();
+    }
+  }, [holdListening, tapListening, stopHold, stopTap, startHold]);
+
   useEffect(
     () => () => {
       tapRecRef.current?.abort?.();
@@ -177,18 +186,6 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
   );
 
   if (!supported) return null;
-
-  const holdHandlers = {
-    onPointerDown: (e: React.PointerEvent) => {
-      e.preventDefault();
-      startHold();
-    },
-    onPointerUp: () => stopHold(),
-    onPointerLeave: () => {
-      if (holdListening) stopHold();
-    },
-    onPointerCancel: () => stopHold(),
-  };
 
   return (
     <div className="flex items-center gap-1">
@@ -213,11 +210,11 @@ export function VoiceCommandButton({ players, onActions, allow }: Props) {
         size="sm"
         variant={holdListening ? "destructive" : "outline"}
         disabled={tapListening}
-        title="Hold to keep mic open for multiple commands"
-        {...holdHandlers}
+        title="Toggle mic to stay open for multiple commands"
+        onClick={toggleHold}
       >
         <Mic className="mr-1 h-4 w-4" />
-        {holdListening ? "Listening…" : "Hold"}
+        {holdListening ? "Stop" : "Multi"}
       </Button>
     </div>
   );
