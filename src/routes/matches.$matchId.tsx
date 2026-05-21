@@ -12,6 +12,7 @@ import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil } from "lucide-reac
 import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 import { DrawOverlay } from "@/components/draw-overlay";
+import { PlayerStints } from "@/components/player-stints";
 import {
   DndContext,
   PointerSensor,
@@ -537,7 +538,22 @@ function LiveMatch() {
                 </Button>
               </div>
 
+              <div className="mt-4">
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                  Position history
+                </div>
+                <PlayerStints
+                  matchId={matchId}
+                  playerId={openMp.player_id}
+                  currentLocation={openMp.location}
+                  currentPosition={openMp.position_key}
+                  currentQuarter={match.current_quarter}
+                  currentGameClock={Math.floor(gameClock)}
+                />
+              </div>
+
               <div className="mt-4 space-y-2">
+
                 {STATS.map((s) => {
                   const v = stats[openMp.player_id]?.[s.key] ?? 0;
                   return (
