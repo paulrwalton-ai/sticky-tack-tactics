@@ -15,7 +15,8 @@ export interface VoicePlayerCtx {
 
 export type VoiceAction =
   | { type: "add_stat"; player_id: string; stat: string; delta?: number }
-  | { type: "move_player"; player_id: string; position: string };
+  | { type: "move_player"; player_id: string; position: string }
+  | { type: "swap_players"; player_id: string; other_player_id: string };
 
 interface Props {
   players: VoicePlayerCtx[];
