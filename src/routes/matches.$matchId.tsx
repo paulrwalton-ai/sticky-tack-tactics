@@ -253,6 +253,50 @@ function LiveMatch() {
       cur[stat] = Math.max(0, (cur[stat] ?? 0) + delta);
       return { ...s, [playerId]: cur };
     });
+    // When a player scores, roll it into the team totals
+    if (stat === "goal" || stat === "behind") {
+      const field = stat === "goal" ? "team_score_goals" : "team_score_behinds";
+      const cur = (match as any)[field] as number;
+      const nv = Math.max(0, cur + delta);
+      await supabase.from("matches").update({ [field]: nv } as any).eq("id", matchId);
+      setMatch((m) => (m ? ({ ...m, [field]: nv } as Match) : m));
+    }
+  }
+
+  async function swapPlayers(aId: string, bId: string) {
+    const a = mps.find((m) => m.id === aId);
+    const b = mps.find((m) => m.id === bId);
+    if (!a || !b || a.id === b.id) return;
+    const aPatch: any = { location: b.location, position_key: b.position_key };
+    const bPatch: any = { location: a.location, position_key: a.position_key };
+    setMps((prev) =>
+      prev.map((m) => (m.id === a.id ? { ...m, ...aPatch } : m.id === b.id ? { ...m, ...bPatch } : m))
+    );
+    await Promise.all([
+      supabase.from("rotations").insert({
+        match_id: matchId,
+        player_id: a.player_id,
+        from_location: a.location,
+        to_location: b.location,
+        from_position: a.position_key,
+        to_position: b.position_key,
+        quarter: match!.current_quarter,
+        game_clock_seconds: Math.floor(gameClock),
+      }),
+      supabase.from("rotations").insert({
+        match_id: matchId,
+        player_id: b.player_id,
+        from_location: b.location,
+        to_location: a.location,
+        from_position: b.position_key,
+        to_position: a.position_key,
+        quarter: match!.current_quarter,
+        game_clock_seconds: Math.floor(gameClock),
+      }),
+      supabase.from("match_players").update(aPatch).eq("id", a.id),
+      supabase.from("match_players").update(bPatch).eq("id", b.id),
+    ]);
+    load();
   }
 
   async function movePlayer(draggedId: string, target: "bench" | string /* position key */) {
