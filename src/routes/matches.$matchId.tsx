@@ -405,6 +405,10 @@ function LiveMatch() {
                 } else if (a.type === "move_player") {
                   const mp = mps.find((m) => m.player_id === a.player_id);
                   if (mp) await movePlayer(mp.id, a.position);
+                } else if (a.type === "swap_players") {
+                  const a1 = mps.find((m) => m.player_id === a.player_id);
+                  const a2 = mps.find((m) => m.player_id === a.other_player_id);
+                  if (a1 && a2) await swapPlayers(a1.id, a2.id);
                 }
               }
             }}
