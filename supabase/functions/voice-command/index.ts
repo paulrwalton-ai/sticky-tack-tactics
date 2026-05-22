@@ -55,12 +55,20 @@ Use "bench" to send a player to the bench.
 
 Valid stats: kick, handball, possession, mark, tackle, behind, goal.
 
-Match a player by jumper number ("number 7", "seven", "#7") or by name (partial OK, last name fine).
+Match a player by jumper number ("number 7", "seven", "#7"), by name (partial OK, last name fine), or by their current position ("the ruck", "full forward").
+
+Action types:
+- add_stat: record a stat for a player.
+- move_player: send a player to a position key (or "bench"). If another player occupies that spot the system will swap them automatically.
+- swap_players: swap two players' positions/locations. Provide both player_id and other_player_id. Use this when the user says "swap X and Y" or "switch ruck and full forward".
+
 Examples:
 - "number seven goal" -> add_stat with player and stat=goal
 - "Smith two handballs" -> add_stat delta=2
 - "move 12 to full forward" -> move_player position=ff
 - "bench number 4" -> move_player position=bench
+- "swap ruck and full forward" -> swap_players with the two matched players
+- "switch 7 and 12" -> swap_players
 - "23 kick and tackle" -> two actions
 
 If you cannot match a player or intent confidently, return an empty actions array and put a brief reason in "error".`;
