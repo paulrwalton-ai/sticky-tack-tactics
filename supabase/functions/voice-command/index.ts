@@ -89,9 +89,10 @@ If you cannot match a player or intent confidently, return an empty actions arra
                   properties: {
                     type: {
                       type: "string",
-                      enum: ["add_stat", "move_player"],
+                      enum: ["add_stat", "move_player", "swap_players"],
                     },
                     player_id: { type: "string" },
+                    other_player_id: { type: "string" },
                     stat: {
                       type: "string",
                       enum: [
