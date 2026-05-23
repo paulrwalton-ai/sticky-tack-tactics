@@ -460,10 +460,16 @@ function LiveMatch() {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-          <ScoreEditor label="Us" goals={match.team_score_goals} behinds={match.team_score_behinds} pts={teamPts} onAdj={(k, d) => adjScore("team", k, d)} />
-          <ScoreEditor label={match.opponent || "Opp"} goals={match.opp_score_goals} behinds={match.opp_score_behinds} pts={oppPts} onAdj={(k, d) => adjScore("opp", k, d)} />
-        </div>
+        {isIndividualMatch ? (
+          <div className="mt-3 rounded border bg-muted/40 p-2 text-center text-xs text-muted-foreground">
+            Individual mode — team scores disabled. Player stats only.
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <ScoreEditor label="Us" goals={match.team_score_goals} behinds={match.team_score_behinds} pts={teamPts} onAdj={(k, d) => adjScore("team", k, d)} />
+            <ScoreEditor label={match.opponent || "Opp"} goals={match.opp_score_goals} behinds={match.opp_score_behinds} pts={oppPts} onAdj={(k, d) => adjScore("opp", k, d)} />
+          </div>
+        )}
       </Card>
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
