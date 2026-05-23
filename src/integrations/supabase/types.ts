@@ -14,6 +14,62 @@ export type Database = {
   }
   public: {
     Tables: {
+      club_members: {
+        Row: {
+          club_id: string
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["club_role"]
+          user_id: string
+        }
+        Insert: {
+          club_id: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["club_role"]
+          user_id: string
+        }
+        Update: {
+          club_id?: string
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["club_role"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "club_members_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      clubs: {
+        Row: {
+          code: string
+          created_at: string
+          id: string
+          name: string
+          owner_id: string
+        }
+        Insert: {
+          code: string
+          created_at?: string
+          id?: string
+          name: string
+          owner_id: string
+        }
+        Update: {
+          code?: string
+          created_at?: string
+          id?: string
+          name?: string
+          owner_id?: string
+        }
+        Relationships: []
+      }
       match_players: {
         Row: {
           id: string
@@ -140,6 +196,8 @@ export type Database = {
         Row: {
           active: boolean
           created_at: string
+          date_of_birth: string | null
+          expires_at: string | null
           id: string
           jumper_number: number
           name: string
@@ -148,6 +206,8 @@ export type Database = {
         Insert: {
           active?: boolean
           created_at?: string
+          date_of_birth?: string | null
+          expires_at?: string | null
           id?: string
           jumper_number: number
           name: string
@@ -156,6 +216,8 @@ export type Database = {
         Update: {
           active?: boolean
           created_at?: string
+          date_of_birth?: string | null
+          expires_at?: string | null
           id?: string
           jumper_number?: number
           name?: string
@@ -173,21 +235,35 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_type: Database["public"]["Enums"]["account_type"]
+          club_id: string | null
           created_at: string
           display_name: string | null
           id: string
         }
         Insert: {
+          account_type?: Database["public"]["Enums"]["account_type"]
+          club_id?: string | null
           created_at?: string
           display_name?: string | null
           id: string
         }
         Update: {
+          account_type?: Database["public"]["Enums"]["account_type"]
+          club_id?: string | null
           created_at?: string
           display_name?: string | null
           id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       rotations: {
         Row: {
@@ -317,24 +393,44 @@ export type Database = {
       }
       teams: {
         Row: {
+          age_group: string | null
+          club_id: string | null
+          colour: string | null
           created_at: string
+          gender: string | null
           id: string
           name: string
           owner_id: string
         }
         Insert: {
+          age_group?: string | null
+          club_id?: string | null
+          colour?: string | null
           created_at?: string
+          gender?: string | null
           id?: string
           name: string
           owner_id: string
         }
         Update: {
+          age_group?: string | null
+          club_id?: string | null
+          colour?: string | null
           created_at?: string
+          gender?: string | null
           id?: string
           name?: string
           owner_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "teams_club_id_fkey"
+            columns: ["club_id"]
+            isOneToOne: false
+            referencedRelation: "clubs"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -363,11 +459,27 @@ export type Database = {
     }
     Functions: {
       can_access_team: { Args: { _team_id: string }; Returns: boolean }
+      has_club_role: {
+        Args: {
+          _club_id: string
+          _role: Database["public"]["Enums"]["club_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
           _user_id: string
         }
+        Returns: boolean
+      }
+      is_club_admin: {
+        Args: { _club_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_club_member: {
+        Args: { _club_id: string; _user_id: string }
         Returns: boolean
       }
       is_team_member: {
@@ -376,7 +488,9 @@ export type Database = {
       }
     }
     Enums: {
+      account_type: "individual" | "club"
       app_role: "admin" | "coach" | "manager"
+      club_role: "admin" | "coach" | "team_manager" | "member"
       match_status: "setup" | "in_progress" | "completed"
       player_location: "field" | "bench" | "out"
       stat_type:
@@ -514,7 +628,9 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      account_type: ["individual", "club"],
       app_role: ["admin", "coach", "manager"],
+      club_role: ["admin", "coach", "team_manager", "member"],
       match_status: ["setup", "in_progress", "completed"],
       player_location: ["field", "bench", "out"],
       stat_type: [
