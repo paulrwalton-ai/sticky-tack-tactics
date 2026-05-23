@@ -1,0 +1,258 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { AppShell } from "@/components/app-shell";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { Copy, Trash2, ChevronRight, Plus } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/clubs/$clubId")({
+  component: ClubPage,
+});
+
+type ClubRole = "admin" | "coach" | "team_manager" | "member";
+
+interface Club {
+  id: string;
+  name: string;
+  code: string;
+  owner_id: string;
+}
+interface Member {
+  id: string;
+  user_id: string;
+  role: ClubRole;
+  profile?: { display_name: string | null } | null;
+}
+interface Team {
+  id: string;
+  name: string;
+  age_group: string | null;
+  gender: string | null;
+  colour: string | null;
+}
+
+function ClubPage() {
+  const { clubId } = Route.useParams();
+  const { user, clubs } = useAuth();
+  const [club, setClub] = useState<Club | null>(null);
+  const [members, setMembers] = useState<Member[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [tName, setTName] = useState("");
+  const [tAge, setTAge] = useState("");
+  const [tGender, setTGender] = useState("");
+  const [tColour, setTColour] = useState("");
+
+  const myMembership = clubs.find((c) => c.club_id === clubId);
+  const isAdmin = !!myMembership && (myMembership.isOwner || myMembership.role === "admin");
+
+  async function load() {
+    const [{ data: c }, { data: m }, { data: t }] = await Promise.all([
+      supabase.from("clubs").select("id,name,code,owner_id").eq("id", clubId).maybeSingle(),
+      supabase
+        .from("club_members")
+        .select("id,user_id,role,profile:profiles(display_name)")
+        .eq("club_id", clubId),
+      supabase
+        .from("teams")
+        .select("id,name,age_group,gender,colour")
+        .eq("club_id", clubId)
+        .order("age_group"),
+    ]);
+    setClub(c as any);
+    setMembers((m as any) ?? []);
+    setTeams((t as any) ?? []);
+  }
+
+  useEffect(() => {
+    load();
+  }, [clubId]);
+
+  async function changeRole(memberId: string, role: ClubRole) {
+    const { error } = await supabase.from("club_members").update({ role }).eq("id", memberId);
+    if (error) return toast.error(error.message);
+    load();
+  }
+
+  async function removeMember(memberId: string) {
+    if (!confirm("Remove this member?")) return;
+    const { error } = await supabase.from("club_members").delete().eq("id", memberId);
+    if (error) return toast.error(error.message);
+    load();
+  }
+
+  async function addTeam(e: React.FormEvent) {
+    e.preventDefault();
+    if (!tName.trim() || !user) return;
+    const { error } = await supabase.from("teams").insert({
+      name: tName.trim(),
+      owner_id: user.id,
+      club_id: clubId,
+      age_group: tAge.trim() || null,
+      gender: tGender.trim() || null,
+      colour: tColour.trim() || null,
+    });
+    if (error) return toast.error(error.message);
+    setTName("");
+    setTAge("");
+    setTGender("");
+    setTColour("");
+    load();
+  }
+
+  async function removeTeam(id: string) {
+    if (!confirm("Delete this team and all its data?")) return;
+    const { error } = await supabase.from("teams").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    load();
+  }
+
+  function copyCode() {
+    if (!club) return;
+    navigator.clipboard.writeText(club.code);
+    toast.success("Code copied");
+  }
+
+  if (!club) {
+    return (
+      <AppShell title="Club">
+        <p className="text-muted-foreground">Loading…</p>
+      </AppShell>
+    );
+  }
+
+  // Group teams by age group
+  const grouped = teams.reduce<Record<string, Team[]>>((acc, t) => {
+    const k = t.age_group || "Other";
+    (acc[k] ??= []).push(t);
+    return acc;
+  }, {});
+
+  return (
+    <AppShell title={club.name}>
+      <Card className="mb-4 flex items-center justify-between p-4">
+        <div>
+          <div className="text-xs uppercase text-muted-foreground">Join code</div>
+          <div className="font-mono text-2xl font-bold">{club.code}</div>
+        </div>
+        <Button variant="outline" size="sm" onClick={copyCode}>
+          <Copy className="mr-1 h-4 w-4" /> Copy
+        </Button>
+      </Card>
+
+      <Card className="mb-4 p-4">
+        <h2 className="mb-3 font-semibold">Members</h2>
+        {members.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No members yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {members.map((m) => (
+              <div key={m.id} className="flex items-center gap-2 rounded border p-2">
+                <span className="flex-1 text-sm font-medium">
+                  {m.profile?.display_name || m.user_id.slice(0, 8)}
+                  {m.user_id === club.owner_id && (
+                    <Badge variant="secondary" className="ml-2">Owner</Badge>
+                  )}
+                </span>
+                {isAdmin ? (
+                  <Select value={m.role} onValueChange={(v) => changeRole(m.id, v as ClubRole)}>
+                    <SelectTrigger className="w-36"><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="admin">Admin</SelectItem>
+                      <SelectItem value="coach">Coach</SelectItem>
+                      <SelectItem value="team_manager">Team manager</SelectItem>
+                      <SelectItem value="member">Member</SelectItem>
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Badge variant="outline">{m.role}</Badge>
+                )}
+                {isAdmin && m.user_id !== club.owner_id && (
+                  <Button variant="ghost" size="icon" onClick={() => removeMember(m.id)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+
+      {isAdmin && (
+        <Card className="mb-4 p-4">
+          <h2 className="mb-3 font-semibold">New team</h2>
+          <form onSubmit={addTeam} className="grid gap-2 sm:grid-cols-4">
+            <Input placeholder="Team name" value={tName} onChange={(e) => setTName(e.target.value)} />
+            <Input placeholder="Age group (U10)" value={tAge} onChange={(e) => setTAge(e.target.value)} />
+            <Input placeholder="Gender" value={tGender} onChange={(e) => setTGender(e.target.value)} />
+            <div className="flex gap-2">
+              <Input placeholder="Colour" value={tColour} onChange={(e) => setTColour(e.target.value)} />
+              <Button type="submit"><Plus className="h-4 w-4" /></Button>
+            </div>
+          </form>
+        </Card>
+      )}
+
+      <Card className="p-4">
+        <h2 className="mb-3 font-semibold">Teams</h2>
+        {teams.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No teams yet.</p>
+        ) : (
+          <div className="space-y-4">
+            {Object.entries(grouped).map(([group, list]) => (
+              <div key={group}>
+                <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                  {group}
+                </div>
+                <div className="space-y-2">
+                  {list.map((t) => (
+                    <div key={t.id} className="flex items-center gap-2 rounded border p-2">
+                      <Link
+                        to="/teams/$teamId"
+                        params={{ teamId: t.id }}
+                        className="flex flex-1 items-center justify-between"
+                      >
+                        <div>
+                          <div className="font-medium">{t.name}</div>
+                          <div className="flex gap-1 text-xs text-muted-foreground">
+                            {t.gender && <span>{t.gender}</span>}
+                            {t.colour && (
+                              <span className="inline-flex items-center gap-1">
+                                <span
+                                  className="inline-block h-3 w-3 rounded-full border"
+                                  style={{ backgroundColor: t.colour }}
+                                />
+                                {t.colour}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                      </Link>
+                      {isAdmin && (
+                        <Button variant="ghost" size="icon" onClick={() => removeTeam(t.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    </AppShell>
+  );
+}
