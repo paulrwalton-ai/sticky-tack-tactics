@@ -2,10 +2,10 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { Trophy, LogOut, Users, Calendar, Shield } from "lucide-react";
+import { Trophy, LogOut, Users, Calendar, Shield, Building2 } from "lucide-react";
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
-  const { user, loading, signOut, isAdmin } = useAuth();
+  const { user, loading, signOut, isAdmin, clubs } = useAuth();
   const navigate = useNavigate();
   useEffect(() => {
     if (!loading && !user) navigate({ to: "/auth" });
@@ -18,6 +18,8 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       </div>
     );
   }
+
+  const primaryClub = clubs[0];
 
   return (
     <div className="min-h-screen bg-muted">
@@ -38,6 +40,13 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 <Calendar className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Matches</span>
               </Link>
             </Button>
+            {primaryClub && (
+              <Button asChild variant="ghost" size="sm">
+                <Link to="/clubs/$clubId" params={{ clubId: primaryClub.club_id }}>
+                  <Building2 className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Club</span>
+                </Link>
+              </Button>
+            )}
             {isAdmin && (
               <Button asChild variant="ghost" size="sm">
                 <Link to="/admin">

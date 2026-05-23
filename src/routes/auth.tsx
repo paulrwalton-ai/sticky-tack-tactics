@@ -1,5 +1,4 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
-// reset flow uses 6-digit OTP on /reset-password
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
@@ -8,11 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
+
+type Mode = "individual" | "join" | "create";
 
 function AuthPage() {
   const { user, signIn, signUp } = useAuth();
@@ -24,7 +26,14 @@ function AuthPage() {
   }, [user, navigate]);
 
   const [signInForm, setSignInForm] = useState({ email: "", password: "" });
-  const [signUpForm, setSignUpForm] = useState({ email: "", password: "", displayName: "" });
+  const [signUpForm, setSignUpForm] = useState({
+    email: "",
+    password: "",
+    displayName: "",
+    mode: "individual" as Mode,
+    clubCode: "",
+    clubName: "",
+  });
 
   async function onSignIn(e: React.FormEvent) {
     e.preventDefault();
@@ -36,8 +45,16 @@ function AuthPage() {
   async function onSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (signUpForm.password.length < 6) return toast.error("Password must be 6+ chars");
+    if (signUpForm.mode === "join" && !signUpForm.clubCode.trim())
+      return toast.error("Enter a club code");
+    if (signUpForm.mode === "create" && !signUpForm.clubName.trim())
+      return toast.error("Enter a club name");
     setBusy(true);
-    const { error } = await signUp(signUpForm.email, signUpForm.password, signUpForm.displayName);
+    const { error } = await signUp(signUpForm.email, signUpForm.password, signUpForm.displayName, {
+      mode: signUpForm.mode,
+      clubCode: signUpForm.clubCode,
+      clubName: signUpForm.clubName,
+    });
     setBusy(false);
     if (error) toast.error(error);
     else toast.success("Account created — signed in.");
@@ -72,33 +89,20 @@ function AuthPage() {
             <form onSubmit={onSignIn} className="space-y-3 pt-4">
               <div>
                 <Label htmlFor="si-email">Email</Label>
-                <Input
-                  id="si-email"
-                  type="email"
-                  required
-                  value={signInForm.email}
-                  onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })}
-                />
+                <Input id="si-email" type="email" required value={signInForm.email}
+                  onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })} />
               </div>
               <div>
                 <Label htmlFor="si-pw">Password</Label>
-                <Input
-                  id="si-pw"
-                  type="password"
-                  required
-                  value={signInForm.password}
-                  onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })}
-                />
+                <Input id="si-pw" type="password" required value={signInForm.password}
+                  onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
               </div>
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "..." : "Sign in"}
               </Button>
-              <button
-                type="button"
+              <button type="button"
                 className="w-full text-center text-sm text-muted-foreground hover:underline"
-                onClick={onForgotPassword}
-                disabled={busy}
-              >
+                onClick={onForgotPassword} disabled={busy}>
                 Forgot password?
               </button>
             </form>
@@ -107,34 +111,54 @@ function AuthPage() {
             <form onSubmit={onSignUp} className="space-y-3 pt-4">
               <div>
                 <Label htmlFor="su-name">Your name</Label>
-                <Input
-                  id="su-name"
-                  required
-                  value={signUpForm.displayName}
-                  onChange={(e) => setSignUpForm({ ...signUpForm, displayName: e.target.value })}
-                />
+                <Input id="su-name" required value={signUpForm.displayName}
+                  onChange={(e) => setSignUpForm({ ...signUpForm, displayName: e.target.value })} />
               </div>
               <div>
                 <Label htmlFor="su-email">Email</Label>
-                <Input
-                  id="su-email"
-                  type="email"
-                  required
-                  value={signUpForm.email}
-                  onChange={(e) => setSignUpForm({ ...signUpForm, email: e.target.value })}
-                />
+                <Input id="su-email" type="email" required value={signUpForm.email}
+                  onChange={(e) => setSignUpForm({ ...signUpForm, email: e.target.value })} />
               </div>
               <div>
                 <Label htmlFor="su-pw">Password</Label>
-                <Input
-                  id="su-pw"
-                  type="password"
-                  required
-                  minLength={6}
-                  value={signUpForm.password}
-                  onChange={(e) => setSignUpForm({ ...signUpForm, password: e.target.value })}
-                />
+                <Input id="su-pw" type="password" required minLength={6} value={signUpForm.password}
+                  onChange={(e) => setSignUpForm({ ...signUpForm, password: e.target.value })} />
               </div>
+
+              <div className="space-y-2 rounded border p-3">
+                <Label>Account type</Label>
+                <RadioGroup
+                  value={signUpForm.mode}
+                  onValueChange={(v) => setSignUpForm({ ...signUpForm, mode: v as Mode })}
+                  className="space-y-1"
+                >
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="individual" id="m-ind" />
+                    <Label htmlFor="m-ind" className="font-normal">
+                      Individual (up to 4 players, 2 teams)
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="join" id="m-join" />
+                    <Label htmlFor="m-join" className="font-normal">Join a club</Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="create" id="m-create" />
+                    <Label htmlFor="m-create" className="font-normal">Create a club</Label>
+                  </div>
+                </RadioGroup>
+                {signUpForm.mode === "join" && (
+                  <Input placeholder="Club code (e.g. AB12CD)"
+                    value={signUpForm.clubCode}
+                    onChange={(e) => setSignUpForm({ ...signUpForm, clubCode: e.target.value.toUpperCase() })} />
+                )}
+                {signUpForm.mode === "create" && (
+                  <Input placeholder="Club name"
+                    value={signUpForm.clubName}
+                    onChange={(e) => setSignUpForm({ ...signUpForm, clubName: e.target.value })} />
+                )}
+              </div>
+
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "..." : "Create account"}
               </Button>

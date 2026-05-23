@@ -43,6 +43,7 @@ interface Match {
   opp_score_goals: number;
   opp_score_behinds: number;
   players_on_field: number;
+  team?: { club_id: string | null } | null;
 }
 
 interface MP {
@@ -91,7 +92,7 @@ function LiveMatch() {
 
   const load = useCallback(async () => {
     const [{ data: m, error: matchError }, { data: mp }, { data: ev }] = await Promise.all([
-      supabase.from("matches").select("*").eq("id", matchId).maybeSingle(),
+      supabase.from("matches").select("*, team:teams(club_id)").eq("id", matchId).maybeSingle(),
       supabase
         .from("match_players")
         .select("id,player_id,location,position_key,time_on_seconds,on_field_since,player:players(id,name,jumper_number)")
@@ -239,6 +240,8 @@ function LiveMatch() {
     setMatch({ ...match!, [field]: nv } as Match);
   }
 
+  const isIndividualMatch = match?.team?.club_id == null;
+
   async function addStat(playerId: string, stat: StatType, delta: number) {
     await supabase.from("stat_events").insert({
       match_id: matchId,
@@ -253,8 +256,8 @@ function LiveMatch() {
       cur[stat] = Math.max(0, (cur[stat] ?? 0) + delta);
       return { ...s, [playerId]: cur };
     });
-    // When a player scores, roll it into the team totals
-    if (stat === "goal" || stat === "behind") {
+    // When a player scores, roll it into the team totals (club teams only)
+    if (!isIndividualMatch && (stat === "goal" || stat === "behind")) {
       const field = stat === "goal" ? "team_score_goals" : "team_score_behinds";
       const cur = (match as any)[field] as number;
       const nv = Math.max(0, cur + delta);
@@ -457,10 +460,16 @@ function LiveMatch() {
           </div>
         </div>
 
-        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-          <ScoreEditor label="Us" goals={match.team_score_goals} behinds={match.team_score_behinds} pts={teamPts} onAdj={(k, d) => adjScore("team", k, d)} />
-          <ScoreEditor label={match.opponent || "Opp"} goals={match.opp_score_goals} behinds={match.opp_score_behinds} pts={oppPts} onAdj={(k, d) => adjScore("opp", k, d)} />
-        </div>
+        {isIndividualMatch ? (
+          <div className="mt-3 rounded border bg-muted/40 p-2 text-center text-xs text-muted-foreground">
+            Individual mode — team scores disabled. Player stats only.
+          </div>
+        ) : (
+          <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+            <ScoreEditor label="Us" goals={match.team_score_goals} behinds={match.team_score_behinds} pts={teamPts} onAdj={(k, d) => adjScore("team", k, d)} />
+            <ScoreEditor label={match.opponent || "Opp"} goals={match.opp_score_goals} behinds={match.opp_score_behinds} pts={oppPts} onAdj={(k, d) => adjScore("opp", k, d)} />
+          </div>
+        )}
       </Card>
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
