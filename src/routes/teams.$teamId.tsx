@@ -1,12 +1,15 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
+import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
-import { Plus, Trash2, Calendar } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { Plus, Trash2, Calendar, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import { exportPlayerPdf } from "@/lib/pdf-export";
 
 export const Route = createFileRoute("/teams/$teamId")({
   component: TeamDetail,
@@ -17,26 +20,47 @@ interface Player {
   name: string;
   jumper_number: number;
   active: boolean;
+  date_of_birth: string | null;
+  expires_at: string | null;
+}
+interface TeamMeta {
+  name: string;
+  club_id: string | null;
+  age_group: string | null;
+  gender: string | null;
+  colour: string | null;
 }
 
 function TeamDetail() {
   const { teamId } = Route.useParams();
-  const [teamName, setTeamName] = useState("");
+  const { accountType } = useAuth();
+  const [team, setTeam] = useState<TeamMeta | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
   const [num, setNum] = useState("");
+  const [dob, setDob] = useState("");
+
+  const isIndividual = team?.club_id === null;
 
   async function load() {
-    const [{ data: team }, { data: pl }] = await Promise.all([
-      supabase.from("teams").select("name").eq("id", teamId).single(),
+    const [{ data: t }, { data: pl }] = await Promise.all([
+      supabase
+        .from("teams")
+        .select("name,club_id,age_group,gender,colour")
+        .eq("id", teamId)
+        .single(),
       supabase
         .from("players")
-        .select("id,name,jumper_number,active")
+        .select("id,name,jumper_number,active,date_of_birth,expires_at")
         .eq("team_id", teamId)
         .order("jumper_number"),
     ]);
-    if (team) setTeamName(team.name);
-    setPlayers(pl ?? []);
+    if (t) setTeam(t as TeamMeta);
+    // Filter out expired players (individual mode)
+    const visible = ((pl ?? []) as Player[]).filter(
+      (p) => !p.expires_at || new Date(p.expires_at) > new Date()
+    );
+    setPlayers(visible);
   }
 
   useEffect(() => {
@@ -47,12 +71,16 @@ function TeamDetail() {
     e.preventDefault();
     const n = parseInt(num);
     if (!name.trim() || isNaN(n)) return toast.error("Name + jumper number required");
-    const { error } = await supabase
-      .from("players")
-      .insert({ team_id: teamId, name: name.trim(), jumper_number: n });
+    const { error } = await supabase.from("players").insert({
+      team_id: teamId,
+      name: name.trim(),
+      jumper_number: n,
+      date_of_birth: dob || null,
+    });
     if (error) return toast.error(error.message);
     setName("");
     setNum("");
+    setDob("");
     load();
   }
 
@@ -62,8 +90,14 @@ function TeamDetail() {
     load();
   }
 
+  function daysUntil(iso: string | null) {
+    if (!iso) return null;
+    const ms = new Date(iso).getTime() - Date.now();
+    return Math.max(0, Math.floor(ms / (1000 * 60 * 60 * 24)));
+  }
+
   return (
-    <AppShell title={teamName || "Team"}>
+    <AppShell title={team?.name || "Team"}>
       <div className="mb-4 flex justify-between">
         <Link to="/teams" className="text-sm text-muted-foreground hover:underline">
           ← All teams
@@ -75,38 +109,84 @@ function TeamDetail() {
         </Button>
       </div>
 
+      {team && (team.age_group || team.gender || team.colour) && (
+        <Card className="mb-4 flex flex-wrap items-center gap-2 p-3 text-sm">
+          {team.age_group && <Badge variant="secondary">{team.age_group}</Badge>}
+          {team.gender && <Badge variant="outline">{team.gender}</Badge>}
+          {team.colour && (
+            <span className="inline-flex items-center gap-1">
+              <span
+                className="inline-block h-4 w-4 rounded-full border"
+                style={{ backgroundColor: team.colour }}
+              />
+              {team.colour}
+            </span>
+          )}
+          {isIndividual && (
+            <Badge variant="outline" className="ml-auto">
+              Individual — player data kept 12 months
+            </Badge>
+          )}
+        </Card>
+      )}
+
       <Card className="mb-4 p-4">
         <h2 className="mb-3 font-semibold">Add player</h2>
-        <form onSubmit={addPlayer} className="flex gap-2">
-          <Input
-            type="number"
-            placeholder="#"
-            className="w-20"
-            value={num}
-            onChange={(e) => setNum(e.target.value)}
-          />
+        <form onSubmit={addPlayer} className="grid gap-2 sm:grid-cols-[80px_1fr_160px_auto]">
+          <Input type="number" placeholder="#" value={num} onChange={(e) => setNum(e.target.value)} />
           <Input placeholder="Player name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Button type="submit">
-            <Plus className="h-4 w-4" />
-          </Button>
+          <Input type="date" placeholder="DOB" value={dob} onChange={(e) => setDob(e.target.value)} />
+          <Button type="submit"><Plus className="h-4 w-4" /></Button>
         </form>
+        {isIndividual && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Individual accounts may have up to 4 players across 2 teams.
+          </p>
+        )}
       </Card>
 
       {players.length === 0 ? (
         <p className="text-muted-foreground">No players yet.</p>
       ) : (
         <div className="space-y-2">
-          {players.map((p) => (
-            <Card key={p.id} className="flex items-center gap-3 p-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
-                {p.jumper_number}
-              </div>
-              <span className="flex-1 font-medium">{p.name}</span>
-              <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
-                <Trash2 className="h-4 w-4 text-destructive" />
-              </Button>
-            </Card>
-          ))}
+          {players.map((p) => {
+            const days = daysUntil(p.expires_at);
+            return (
+              <Card key={p.id} className="flex items-center gap-3 p-3">
+                <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
+                  {p.jumper_number}
+                </div>
+                <div className="flex-1">
+                  <div className="font-medium">{p.name}</div>
+                  <div className="flex gap-2 text-xs text-muted-foreground">
+                    {p.date_of_birth && <span>DOB {p.date_of_birth}</span>}
+                    {days !== null && <span>Expires in {days}d</span>}
+                  </div>
+                </div>
+                {accountType === "individual" && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Export PDF"
+                    onClick={() =>
+                      exportPlayerPdf({
+                        id: p.id,
+                        name: p.name,
+                        jumper_number: p.jumper_number,
+                        date_of_birth: p.date_of_birth,
+                        team_name: team?.name,
+                      })
+                    }
+                  >
+                    <FileDown className="h-4 w-4" />
+                  </Button>
+                )}
+                <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
+                  <Trash2 className="h-4 w-4 text-destructive" />
+                </Button>
+              </Card>
+            );
+          })}
         </div>
       )}
     </AppShell>
