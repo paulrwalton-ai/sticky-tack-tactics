@@ -43,6 +43,7 @@ interface Match {
   opp_score_goals: number;
   opp_score_behinds: number;
   players_on_field: number;
+  team?: { club_id: string | null } | null;
 }
 
 interface MP {
