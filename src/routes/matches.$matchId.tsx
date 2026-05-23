@@ -240,6 +240,8 @@ function LiveMatch() {
     setMatch({ ...match!, [field]: nv } as Match);
   }
 
+  const isIndividualMatch = match?.team?.club_id == null;
+
   async function addStat(playerId: string, stat: StatType, delta: number) {
     await supabase.from("stat_events").insert({
       match_id: matchId,
@@ -254,8 +256,8 @@ function LiveMatch() {
       cur[stat] = Math.max(0, (cur[stat] ?? 0) + delta);
       return { ...s, [playerId]: cur };
     });
-    // When a player scores, roll it into the team totals
-    if (stat === "goal" || stat === "behind") {
+    // When a player scores, roll it into the team totals (club teams only)
+    if (!isIndividualMatch && (stat === "goal" || stat === "behind")) {
       const field = stat === "goal" ? "team_score_goals" : "team_score_behinds";
       const cur = (match as any)[field] as number;
       const nv = Math.max(0, cur + delta);
