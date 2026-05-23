@@ -92,7 +92,7 @@ function LiveMatch() {
 
   const load = useCallback(async () => {
     const [{ data: m, error: matchError }, { data: mp }, { data: ev }] = await Promise.all([
-      supabase.from("matches").select("*").eq("id", matchId).maybeSingle(),
+      supabase.from("matches").select("*, team:teams(club_id)").eq("id", matchId).maybeSingle(),
       supabase
         .from("match_players")
         .select("id,player_id,location,position_key,time_on_seconds,on_field_since,player:players(id,name,jumper_number)")
