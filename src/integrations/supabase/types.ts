@@ -53,6 +53,7 @@ export type Database = {
           id: string
           name: string
           owner_id: string
+          status: Database["public"]["Enums"]["club_status"]
         }
         Insert: {
           code: string
@@ -60,6 +61,7 @@ export type Database = {
           id?: string
           name: string
           owner_id: string
+          status?: Database["public"]["Enums"]["club_status"]
         }
         Update: {
           code?: string
@@ -67,6 +69,7 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          status?: Database["public"]["Enums"]["club_status"]
         }
         Relationships: []
       }
@@ -486,11 +489,13 @@ export type Database = {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
       }
+      team_is_limited: { Args: { _team_id: string }; Returns: boolean }
     }
     Enums: {
       account_type: "individual" | "club"
       app_role: "admin" | "coach" | "manager"
       club_role: "admin" | "coach" | "team_manager" | "member"
+      club_status: "limited" | "full"
       match_status: "setup" | "in_progress" | "completed"
       player_location: "field" | "bench" | "out"
       stat_type:
@@ -631,6 +636,7 @@ export const Constants = {
       account_type: ["individual", "club"],
       app_role: ["admin", "coach", "manager"],
       club_role: ["admin", "coach", "team_manager", "member"],
+      club_status: ["limited", "full"],
       match_status: ["setup", "in_progress", "completed"],
       player_location: ["field", "bench", "out"],
       stat_type: [
