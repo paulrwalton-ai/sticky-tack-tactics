@@ -49,7 +49,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
             )}
             {isAdmin && (
               <Button asChild variant="ghost" size="sm">
-                <Link to="/admin">
+                <Link to="/super-admin">
                   <Shield className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Admin</span>
                 </Link>
               </Button>
