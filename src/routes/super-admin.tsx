@@ -1,0 +1,426 @@
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { AppShell } from "@/components/app-shell";
+import { useAuth } from "@/lib/auth";
+import { supabase } from "@/integrations/supabase/client";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Trash2, Shield, Mail, KeyRound, Check, Pencil } from "lucide-react";
+import { toast } from "sonner";
+
+export const Route = createFileRoute("/super-admin")({
+  component: SuperAdminPage,
+});
+
+interface Club {
+  id: string;
+  name: string;
+  code: string;
+  owner_id: string;
+  status: "limited" | "full";
+  created_at: string;
+}
+interface Team {
+  id: string;
+  name: string;
+  owner_id: string;
+  club_id: string | null;
+  age_group: string | null;
+}
+interface Player {
+  id: string;
+  name: string;
+  jumper_number: number;
+  team_id: string;
+  expires_at: string | null;
+}
+interface Profile {
+  id: string;
+  display_name: string | null;
+  account_type: "individual" | "club";
+  club_id: string | null;
+}
+interface AuthUser {
+  id: string;
+  email: string | null;
+  created_at: string;
+  last_sign_in_at: string | null;
+}
+
+async function adminApi(action: string, payload: Record<string, unknown> = {}) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  const res = await fetch("/api/admin/users", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  if (!res.ok) {
+    const text = await res.text();
+    throw new Error(text || `Request failed (${res.status})`);
+  }
+  return res.json();
+}
+
+function SuperAdminPage() {
+  const { isAdmin, loading } = useAuth();
+  const navigate = useNavigate();
+
+  const [clubs, setClubs] = useState<Club[]>([]);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [players, setPlayers] = useState<Player[]>([]);
+  const [profiles, setProfiles] = useState<Profile[]>([]);
+  const [authUsers, setAuthUsers] = useState<AuthUser[]>([]);
+
+  const [editUser, setEditUser] = useState<{ id: string; email: string; display_name: string } | null>(null);
+  const [newEmail, setNewEmail] = useState("");
+  const [newName, setNewName] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+
+  useEffect(() => {
+    if (!loading && !isAdmin) {
+      toast.error("Admins only");
+      navigate({ to: "/teams" });
+    }
+  }, [loading, isAdmin, navigate]);
+
+  async function loadAll() {
+    const [{ data: c }, { data: t }, { data: p }, { data: pr }] = await Promise.all([
+      supabase.from("clubs").select("*").order("created_at", { ascending: false }),
+      supabase.from("teams").select("id,name,owner_id,club_id,age_group").order("name"),
+      supabase.from("players").select("id,name,jumper_number,team_id,expires_at").order("name"),
+      supabase.from("profiles").select("id,display_name,account_type,club_id"),
+    ]);
+    setClubs((c as any) ?? []);
+    setTeams((t as any) ?? []);
+    setPlayers((p as any) ?? []);
+    setProfiles((pr as any) ?? []);
+    try {
+      const { users } = await adminApi("list");
+      setAuthUsers(users);
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+
+  useEffect(() => {
+    if (isAdmin) loadAll();
+  }, [isAdmin]);
+
+  // ----- Clubs -----
+  async function setClubStatus(id: string, status: "limited" | "full") {
+    const { error } = await supabase.from("clubs").update({ status }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(status === "full" ? "Granted full access" : "Set to limited");
+    loadAll();
+  }
+  async function renameClub(id: string, current: string) {
+    const name = prompt("New club name", current);
+    if (!name || name === current) return;
+    const { error } = await supabase.from("clubs").update({ name }).eq("id", id);
+    if (error) return toast.error(error.message);
+    loadAll();
+  }
+  async function deleteClub(id: string) {
+    if (!confirm("Delete this club? Teams keep existing but lose their club link.")) return;
+    await supabase.from("teams").update({ club_id: null }).eq("club_id", id);
+    await supabase.from("club_members").delete().eq("club_id", id);
+    const { error } = await supabase.from("clubs").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    loadAll();
+  }
+
+  // ----- Teams -----
+  async function deleteTeam(id: string) {
+    if (!confirm("Delete this team and all its data?")) return;
+    const { error } = await supabase.from("teams").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    loadAll();
+  }
+
+  // ----- Players -----
+  async function deletePlayer(id: string) {
+    if (!confirm("Delete this player?")) return;
+    const { error } = await supabase.from("players").delete().eq("id", id);
+    if (error) return toast.error(error.message);
+    loadAll();
+  }
+
+  // ----- Users -----
+  function openEditUser(u: AuthUser) {
+    const prof = profiles.find((p) => p.id === u.id);
+    setEditUser({ id: u.id, email: u.email ?? "", display_name: prof?.display_name ?? "" });
+    setNewEmail(u.email ?? "");
+    setNewName(prof?.display_name ?? "");
+    setNewPassword("");
+  }
+  async function saveUser() {
+    if (!editUser) return;
+    try {
+      if (newName !== editUser.display_name) {
+        const { error } = await supabase
+          .from("profiles")
+          .update({ display_name: newName })
+          .eq("id", editUser.id);
+        if (error) throw error;
+      }
+      if (newEmail && newEmail !== editUser.email) {
+        await adminApi("update_email", { user_id: editUser.id, email: newEmail });
+      }
+      if (newPassword) {
+        await adminApi("update_password", { user_id: editUser.id, password: newPassword });
+      }
+      toast.success("User updated");
+      setEditUser(null);
+      loadAll();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+  async function sendReset(email: string | null) {
+    if (!email) return;
+    try {
+      await adminApi("send_password_reset", { email });
+      toast.success("Reset email sent");
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+  async function deleteUser(id: string) {
+    if (!confirm("Permanently delete this user account?")) return;
+    try {
+      await adminApi("delete_user", { user_id: id });
+      toast.success("User deleted");
+      loadAll();
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+
+  if (!isAdmin) return null;
+
+  const profileById = new Map(profiles.map((p) => [p.id, p]));
+  const teamById = new Map(teams.map((t) => [t.id, t]));
+  const clubById = new Map(clubs.map((c) => [c.id, c]));
+  const individualProfiles = profiles.filter((p) => p.account_type === "individual");
+
+  return (
+    <AppShell title="Super Admin">
+      <div className="mb-4 flex items-center gap-2 text-sm text-muted-foreground">
+        <Shield className="h-4 w-4" /> Manage clubs, teams, players, and user accounts.
+      </div>
+
+      <Tabs defaultValue="clubs">
+        <TabsList>
+          <TabsTrigger value="clubs">Clubs</TabsTrigger>
+          <TabsTrigger value="teams">Teams</TabsTrigger>
+          <TabsTrigger value="players">Players</TabsTrigger>
+          <TabsTrigger value="individuals">Individuals</TabsTrigger>
+          <TabsTrigger value="users">Users</TabsTrigger>
+        </TabsList>
+
+        {/* CLUBS */}
+        <TabsContent value="clubs" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">All clubs ({clubs.length})</h2>
+            {clubs.length === 0 ? (
+              <p className="text-sm text-muted-foreground">No clubs yet.</p>
+            ) : (
+              <div className="space-y-2">
+                {clubs.map((c) => (
+                  <div key={c.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
+                    <Link
+                      to="/clubs/$clubId"
+                      params={{ clubId: c.id }}
+                      className="flex-1 font-medium hover:underline"
+                    >
+                      {c.name}
+                    </Link>
+                    <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{c.code}</code>
+                    <Badge variant={c.status === "full" ? "default" : "secondary"}>
+                      {c.status === "full" ? "Full access" : "Limited"}
+                    </Badge>
+                    {c.status === "limited" ? (
+                      <Button size="sm" variant="outline" onClick={() => setClubStatus(c.id, "full")}>
+                        <Check className="mr-1 h-3 w-3" /> Grant full
+                      </Button>
+                    ) : (
+                      <Button size="sm" variant="outline" onClick={() => setClubStatus(c.id, "limited")}>
+                        Restrict
+                      </Button>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => renameClub(c.id, c.name)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => deleteClub(c.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        </TabsContent>
+
+        {/* TEAMS */}
+        <TabsContent value="teams" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">All teams ({teams.length})</h2>
+            <div className="space-y-2">
+              {teams.map((t) => {
+                const club = t.club_id ? clubById.get(t.club_id) : null;
+                return (
+                  <div key={t.id} className="flex items-center gap-2 rounded border p-2">
+                    <Link
+                      to="/teams/$teamId"
+                      params={{ teamId: t.id }}
+                      className="flex-1 font-medium hover:underline"
+                    >
+                      {t.name}
+                    </Link>
+                    {t.age_group && <Badge variant="outline">{t.age_group}</Badge>}
+                    <Badge variant={club ? "default" : "secondary"}>
+                      {club ? club.name : "Individual"}
+                    </Badge>
+                    <Button size="sm" variant="ghost" onClick={() => deleteTeam(t.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* PLAYERS */}
+        <TabsContent value="players" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">All players ({players.length})</h2>
+            <div className="space-y-2">
+              {players.map((p) => {
+                const team = teamById.get(p.team_id);
+                return (
+                  <div key={p.id} className="flex items-center gap-2 rounded border p-2">
+                    <span className="w-8 text-center font-mono text-sm">{p.jumper_number}</span>
+                    <span className="flex-1 font-medium">{p.name}</span>
+                    <span className="text-xs text-muted-foreground">{team?.name ?? "—"}</span>
+                    {p.expires_at && (
+                      <Badge variant="outline">
+                        Expires {new Date(p.expires_at).toLocaleDateString()}
+                      </Badge>
+                    )}
+                    <Button size="sm" variant="ghost" onClick={() => deletePlayer(p.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* INDIVIDUALS */}
+        <TabsContent value="individuals" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">Individual accounts ({individualProfiles.length})</h2>
+            <div className="space-y-2">
+              {individualProfiles.map((p) => {
+                const u = authUsers.find((a) => a.id === p.id);
+                return (
+                  <div key={p.id} className="flex items-center gap-2 rounded border p-2">
+                    <span className="flex-1 font-medium">
+                      {p.display_name || "(no name)"}
+                      <span className="ml-2 text-xs text-muted-foreground">{u?.email}</span>
+                    </span>
+                    <Button size="sm" variant="ghost" onClick={() => u && openEditUser(u)}>
+                      <Pencil className="h-4 w-4" />
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => deleteUser(p.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </TabsContent>
+
+        {/* USERS */}
+        <TabsContent value="users" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">All users ({authUsers.length})</h2>
+            <div className="space-y-2">
+              {authUsers.map((u) => {
+                const prof = profileById.get(u.id);
+                return (
+                  <div key={u.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
+                    <div className="flex-1">
+                      <div className="font-medium">{prof?.display_name || u.email}</div>
+                      <div className="text-xs text-muted-foreground">{u.email}</div>
+                    </div>
+                    <Badge variant="outline">{prof?.account_type ?? "—"}</Badge>
+                    <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
+                      <Mail className="mr-1 h-3 w-3" /> Reset email
+                    </Button>
+                    <Button size="sm" variant="outline" onClick={() => openEditUser(u)}>
+                      <KeyRound className="mr-1 h-3 w-3" /> Edit
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => deleteUser(u.id)}>
+                      <Trash2 className="h-4 w-4 text-destructive" />
+                    </Button>
+                  </div>
+                );
+              })}
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+
+      <Dialog open={!!editUser} onOpenChange={(o) => !o && setEditUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Edit user</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3">
+            <div>
+              <label className="text-xs text-muted-foreground">Display name</label>
+              <Input value={newName} onChange={(e) => setNewName(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">Email</label>
+              <Input type="email" value={newEmail} onChange={(e) => setNewEmail(e.target.value)} />
+            </div>
+            <div>
+              <label className="text-xs text-muted-foreground">
+                New password (leave blank to keep current)
+              </label>
+              <Input
+                type="password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Min 8 characters"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setEditUser(null)}>Cancel</Button>
+            <Button onClick={saveUser}>Save</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </AppShell>
+  );
+}
