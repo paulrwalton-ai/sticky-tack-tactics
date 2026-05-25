@@ -15,8 +15,18 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Trash2, Shield, Mail, KeyRound, Check, Pencil } from "lucide-react";
+import { Trash2, Shield, Mail, KeyRound, Check, Pencil, UserPlus, ChevronDown, ChevronRight } from "lucide-react";
 import { toast } from "sonner";
+
+type ClubRole = "admin" | "coach" | "team_manager" | "member";
+const CLUB_ROLES: ClubRole[] = ["admin", "coach", "team_manager", "member"];
+
+interface ClubMember {
+  id: string;
+  club_id: string;
+  user_id: string;
+  role: ClubRole;
+}
 
 export const Route = createFileRoute("/super-admin")({
   component: SuperAdminPage,
