@@ -570,6 +570,7 @@ function SuperAdminPage() {
                   ))}
                 </select>
               </div>
+            </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditUser(null)}>Cancel</Button>
