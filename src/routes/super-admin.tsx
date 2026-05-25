@@ -406,9 +406,8 @@ function SuperAdminPage() {
             <h2 className="mb-3 font-semibold">All teams ({teams.length})</h2>
             <div className="space-y-2">
               {teams.map((t) => {
-                const club = t.club_id ? clubById.get(t.club_id) : null;
                 return (
-                  <div key={t.id} className="flex items-center gap-2 rounded border p-2">
+                  <div key={t.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
                     <Link
                       to="/teams/$teamId"
                       params={{ teamId: t.id }}
@@ -417,9 +416,16 @@ function SuperAdminPage() {
                       {t.name}
                     </Link>
                     {t.age_group && <Badge variant="outline">{t.age_group}</Badge>}
-                    <Badge variant={club ? "default" : "secondary"}>
-                      {club ? club.name : "Individual"}
-                    </Badge>
+                    <select
+                      value={t.club_id ?? ""}
+                      onChange={(e) => setTeamClub(t.id, e.target.value || null)}
+                      className="h-8 rounded border bg-background px-2 text-xs"
+                    >
+                      <option value="">— Individual —</option>
+                      {clubs.map((c) => (
+                        <option key={c.id} value={c.id}>{c.name}</option>
+                      ))}
+                    </select>
                     <Button size="sm" variant="ghost" onClick={() => deleteTeam(t.id)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
