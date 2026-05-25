@@ -167,6 +167,12 @@ function SuperAdminPage() {
     if (error) return toast.error(error.message);
     loadAll();
   }
+  async function setTeamClub(id: string, clubId: string | null) {
+    const { error } = await supabase.from("teams").update({ club_id: clubId }).eq("id", id);
+    if (error) return toast.error(error.message);
+    toast.success(clubId ? "Team moved to club" : "Team detached from club");
+    loadAll();
+  }
 
   // ----- Players -----
   async function deletePlayer(id: string) {
@@ -176,22 +182,63 @@ function SuperAdminPage() {
     loadAll();
   }
 
+  // ----- Club members -----
+  async function setMemberRole(memberId: string, role: ClubRole) {
+    const { error } = await supabase.from("club_members").update({ role }).eq("id", memberId);
+    if (error) return toast.error(error.message);
+    toast.success("Role updated");
+    loadAll();
+  }
+  async function removeMember(memberId: string) {
+    if (!confirm("Remove this user from the club?")) return;
+    const { error } = await supabase.from("club_members").delete().eq("id", memberId);
+    if (error) return toast.error(error.message);
+    loadAll();
+  }
+  async function addMember(clubId: string) {
+    const userId = addMemberUserId[clubId];
+    if (!userId) return toast.error("Pick a user first");
+    const { error } = await supabase.from("club_members").insert({ club_id: clubId, user_id: userId, role: "member" });
+    if (error) return toast.error(error.message);
+    setAddMemberUserId((m) => ({ ...m, [clubId]: "" }));
+    toast.success("Member added");
+    loadAll();
+  }
+  function toggleClubExpanded(id: string) {
+    setExpandedClubs((s) => {
+      const n = new Set(s);
+      if (n.has(id)) n.delete(id);
+      else n.add(id);
+      return n;
+    });
+  }
+
   // ----- Users -----
   function openEditUser(u: AuthUser) {
     const prof = profiles.find((p) => p.id === u.id);
-    setEditUser({ id: u.id, email: u.email ?? "", display_name: prof?.display_name ?? "" });
+    setEditUser({
+      id: u.id,
+      email: u.email ?? "",
+      display_name: prof?.display_name ?? "",
+      account_type: prof?.account_type ?? "individual",
+      club_id: prof?.club_id ?? null,
+    });
     setNewEmail(u.email ?? "");
     setNewName(prof?.display_name ?? "");
     setNewPassword("");
+    setNewAccountType(prof?.account_type ?? "individual");
+    setNewProfileClub(prof?.club_id ?? "");
   }
   async function saveUser() {
     if (!editUser) return;
     try {
-      if (newName !== editUser.display_name) {
-        const { error } = await supabase
-          .from("profiles")
-          .update({ display_name: newName })
-          .eq("id", editUser.id);
+      const profileChanges: Record<string, any> = {};
+      if (newName !== editUser.display_name) profileChanges.display_name = newName;
+      if (newAccountType !== editUser.account_type) profileChanges.account_type = newAccountType;
+      const desiredClub = newProfileClub || null;
+      if (desiredClub !== editUser.club_id) profileChanges.club_id = desiredClub;
+      if (Object.keys(profileChanges).length > 0) {
+        const { error } = await supabase.from("profiles").update(profileChanges).eq("id", editUser.id);
         if (error) throw error;
       }
       if (newEmail && newEmail !== editUser.email) {
