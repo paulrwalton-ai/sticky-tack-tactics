@@ -113,16 +113,18 @@ function SuperAdminPage() {
   }, [loading, isAdmin, navigate]);
 
   async function loadAll() {
-    const [{ data: c }, { data: t }, { data: p }, { data: pr }] = await Promise.all([
+    const [{ data: c }, { data: t }, { data: p }, { data: pr }, { data: cm }] = await Promise.all([
       supabase.from("clubs").select("*").order("created_at", { ascending: false }),
       supabase.from("teams").select("id,name,owner_id,club_id,age_group").order("name"),
       supabase.from("players").select("id,name,jumper_number,team_id,expires_at").order("name"),
       supabase.from("profiles").select("id,display_name,account_type,club_id"),
+      supabase.from("club_members").select("id,club_id,user_id,role"),
     ]);
     setClubs((c as any) ?? []);
     setTeams((t as any) ?? []);
     setPlayers((p as any) ?? []);
     setProfiles((pr as any) ?? []);
+    setClubMembers((cm as any) ?? []);
     try {
       const { users } = await adminApi("list");
       setAuthUsers(users);
