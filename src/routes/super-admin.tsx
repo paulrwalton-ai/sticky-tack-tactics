@@ -545,6 +545,31 @@ function SuperAdminPage() {
                 placeholder="Min 8 characters"
               />
             </div>
+            <div className="grid grid-cols-2 gap-2">
+              <div>
+                <label className="text-xs text-muted-foreground">Account type</label>
+                <select
+                  value={newAccountType}
+                  onChange={(e) => setNewAccountType(e.target.value as "individual" | "club")}
+                  className="mt-1 h-9 w-full rounded border bg-background px-2 text-sm"
+                >
+                  <option value="individual">Individual</option>
+                  <option value="club">Club</option>
+                </select>
+              </div>
+              <div>
+                <label className="text-xs text-muted-foreground">Primary club</label>
+                <select
+                  value={newProfileClub}
+                  onChange={(e) => setNewProfileClub(e.target.value)}
+                  className="mt-1 h-9 w-full rounded border bg-background px-2 text-sm"
+                >
+                  <option value="">— None —</option>
+                  {clubs.map((c) => (
+                    <option key={c.id} value={c.id}>{c.name}</option>
+                  ))}
+                </select>
+              </div>
           </div>
           <DialogFooter>
             <Button variant="ghost" onClick={() => setEditUser(null)}>Cancel</Button>
