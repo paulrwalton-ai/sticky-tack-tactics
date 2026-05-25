@@ -94,11 +94,16 @@ function SuperAdminPage() {
   const [players, setPlayers] = useState<Player[]>([]);
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [authUsers, setAuthUsers] = useState<AuthUser[]>([]);
+  const [clubMembers, setClubMembers] = useState<ClubMember[]>([]);
+  const [expandedClubs, setExpandedClubs] = useState<Set<string>>(new Set());
+  const [addMemberUserId, setAddMemberUserId] = useState<Record<string, string>>({});
 
-  const [editUser, setEditUser] = useState<{ id: string; email: string; display_name: string } | null>(null);
+  const [editUser, setEditUser] = useState<{ id: string; email: string; display_name: string; account_type: "individual" | "club"; club_id: string | null } | null>(null);
   const [newEmail, setNewEmail] = useState("");
   const [newName, setNewName] = useState("");
   const [newPassword, setNewPassword] = useState("");
+  const [newAccountType, setNewAccountType] = useState<"individual" | "club">("individual");
+  const [newProfileClub, setNewProfileClub] = useState<string>("");
 
   useEffect(() => {
     if (!loading && !isAdmin) {
