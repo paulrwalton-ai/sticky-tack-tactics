@@ -232,7 +232,7 @@ function SuperAdminPage() {
   async function saveUser() {
     if (!editUser) return;
     try {
-      const profileChanges: Record<string, any> = {};
+      const profileChanges: { display_name?: string; account_type?: "individual" | "club"; club_id?: string | null } = {};
       if (newName !== editUser.display_name) profileChanges.display_name = newName;
       if (newAccountType !== editUser.account_type) profileChanges.account_type = newAccountType;
       const desiredClub = newProfileClub || null;
