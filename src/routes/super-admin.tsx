@@ -304,36 +304,97 @@ function SuperAdminPage() {
               <p className="text-sm text-muted-foreground">No clubs yet.</p>
             ) : (
               <div className="space-y-2">
-                {clubs.map((c) => (
-                  <div key={c.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
-                    <Link
-                      to="/clubs/$clubId"
-                      params={{ clubId: c.id }}
-                      className="flex-1 font-medium hover:underline"
-                    >
-                      {c.name}
-                    </Link>
-                    <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{c.code}</code>
-                    <Badge variant={c.status === "full" ? "default" : "secondary"}>
-                      {c.status === "full" ? "Full access" : "Limited"}
-                    </Badge>
-                    {c.status === "limited" ? (
-                      <Button size="sm" variant="outline" onClick={() => setClubStatus(c.id, "full")}>
-                        <Check className="mr-1 h-3 w-3" /> Grant full
-                      </Button>
-                    ) : (
-                      <Button size="sm" variant="outline" onClick={() => setClubStatus(c.id, "limited")}>
-                        Restrict
-                      </Button>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => renameClub(c.id, c.name)}>
-                      <Pencil className="h-4 w-4" />
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => deleteClub(c.id)}>
-                      <Trash2 className="h-4 w-4 text-destructive" />
-                    </Button>
-                  </div>
-                ))}
+                {clubs.map((c) => {
+                  const expanded = expandedClubs.has(c.id);
+                  const members = clubMembers.filter((m) => m.club_id === c.id);
+                  const memberUserIds = new Set(members.map((m) => m.user_id));
+                  const availableUsers = authUsers.filter((u) => !memberUserIds.has(u.id));
+                  return (
+                    <div key={c.id} className="rounded border">
+                      <div className="flex flex-wrap items-center gap-2 p-2">
+                        <Button size="sm" variant="ghost" className="h-6 w-6 p-0" onClick={() => toggleClubExpanded(c.id)}>
+                          {expanded ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+                        </Button>
+                        <Link to="/clubs/$clubId" params={{ clubId: c.id }} className="flex-1 font-medium hover:underline">
+                          {c.name}
+                        </Link>
+                        <code className="rounded bg-muted px-1.5 py-0.5 text-xs">{c.code}</code>
+                        <Badge variant={c.status === "full" ? "default" : "secondary"}>
+                          {c.status === "full" ? "Full access" : "Limited"}
+                        </Badge>
+                        {c.status === "limited" ? (
+                          <Button size="sm" variant="outline" onClick={() => setClubStatus(c.id, "full")}>
+                            <Check className="mr-1 h-3 w-3" /> Grant full
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" onClick={() => setClubStatus(c.id, "limited")}>
+                            Restrict
+                          </Button>
+                        )}
+                        <Button size="sm" variant="ghost" onClick={() => renameClub(c.id, c.name)}>
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button size="sm" variant="ghost" onClick={() => deleteClub(c.id)}>
+                          <Trash2 className="h-4 w-4 text-destructive" />
+                        </Button>
+                      </div>
+                      {expanded && (
+                        <div className="space-y-2 border-t bg-muted/30 p-3">
+                          <div className="text-xs font-semibold uppercase text-muted-foreground">
+                            Members ({members.length})
+                          </div>
+                          {members.length === 0 && (
+                            <div className="text-xs text-muted-foreground">No members yet.</div>
+                          )}
+                          {members.map((m) => {
+                            const prof = profileById.get(m.user_id);
+                            const u = authUsers.find((a) => a.id === m.user_id);
+                            return (
+                              <div key={m.id} className="flex flex-wrap items-center gap-2 rounded border bg-background p-2">
+                                <span className="flex-1 text-sm">
+                                  {prof?.display_name || u?.email || m.user_id}
+                                  {u?.email && <span className="ml-2 text-xs text-muted-foreground">{u.email}</span>}
+                                </span>
+                                <select
+                                  value={m.role}
+                                  onChange={(e) => setMemberRole(m.id, e.target.value as ClubRole)}
+                                  className="h-8 rounded border bg-background px-2 text-xs"
+                                >
+                                  {CLUB_ROLES.map((r) => (
+                                    <option key={r} value={r}>{r}</option>
+                                  ))}
+                                </select>
+                                <Button size="sm" variant="ghost" onClick={() => removeMember(m.id)}>
+                                  <Trash2 className="h-4 w-4 text-destructive" />
+                                </Button>
+                              </div>
+                            );
+                          })}
+                          <div className="flex items-center gap-2 pt-1">
+                            <select
+                              value={addMemberUserId[c.id] ?? ""}
+                              onChange={(e) => setAddMemberUserId((s) => ({ ...s, [c.id]: e.target.value }))}
+                              className="h-8 flex-1 rounded border bg-background px-2 text-xs"
+                            >
+                              <option value="">Add user…</option>
+                              {availableUsers.map((u) => {
+                                const prof = profileById.get(u.id);
+                                return (
+                                  <option key={u.id} value={u.id}>
+                                    {prof?.display_name || u.email || u.id}
+                                  </option>
+                                );
+                              })}
+                            </select>
+                            <Button size="sm" variant="outline" onClick={() => addMember(c.id)}>
+                              <UserPlus className="mr-1 h-3 w-3" /> Add
+                            </Button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
               </div>
             )}
           </Card>
