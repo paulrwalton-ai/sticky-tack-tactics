@@ -140,7 +140,8 @@ function TeamDetail() {
         </form>
         {isIndividual && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Individual accounts may have up to 4 players across 2 teams.
+            Player limits depend on your plan — Starter: 1, Pro: 4, Club: unlimited.{" "}
+            <Link to="/billing" className="underline">View plans</Link>
           </p>
         )}
       </Card>

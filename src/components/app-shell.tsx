@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { LogOut, Users, Calendar, Shield, Building2 } from "lucide-react";
+import { LogOut, Users, Calendar, Shield, Building2, CreditCard } from "lucide-react";
 import benchdLogo from "@/assets/benchd-logo.png";
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
@@ -47,6 +47,11 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 </Link>
               </Button>
             )}
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/billing">
+                <CreditCard className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Plans</span>
+              </Link>
+            </Button>
             {isAdmin && (
               <Button asChild variant="ghost" size="sm">
                 <Link to="/super-admin">
