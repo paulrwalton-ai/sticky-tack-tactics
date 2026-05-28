@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { toast } from "sonner";
+import benchdLogo from "@/assets/benchd-logo.png";
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
@@ -78,7 +79,7 @@ function AuthPage() {
           <Link to="/" className="text-sm text-muted-foreground hover:underline">
             ← back
           </Link>
-          <h1 className="mt-2 text-2xl font-bold">Bench'd</h1>
+          <img src={benchdLogo} alt="Bench'd" className="mx-auto mt-2 h-20 w-auto" />
         </div>
         <Tabs defaultValue="signin">
           <TabsList className="grid w-full grid-cols-2">

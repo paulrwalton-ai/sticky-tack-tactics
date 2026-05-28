@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Trophy, Users, Timer, Activity } from "lucide-react";
+import benchdLogo from "@/assets/benchd-logo.png";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -21,10 +22,8 @@ function Home() {
     <main className="min-h-screen bg-gradient-to-b from-background to-muted">
       <div className="mx-auto max-w-5xl px-6 py-16">
         <header className="text-center">
-          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
-            <Trophy className="h-8 w-8" />
-          </div>
-          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Bench'd</h1>
+          <img src={benchdLogo} alt="Bench'd" className="mx-auto mb-4 h-40 w-auto" />
+          <h1 className="sr-only">Bench'd</h1>
           <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
             Manage your Australian football team from the sideline. Roster, positions, rotations,
             stats and quarter timers — all in one place.

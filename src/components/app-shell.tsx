@@ -2,7 +2,8 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { Trophy, LogOut, Users, Calendar, Shield, Building2 } from "lucide-react";
+import { LogOut, Users, Calendar, Shield, Building2 } from "lucide-react";
+import benchdLogo from "@/assets/benchd-logo.png";
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const { user, loading, signOut, isAdmin, clubs } = useAuth();
@@ -26,8 +27,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
       <header className="sticky top-0 z-30 border-b bg-background">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/teams" className="flex items-center gap-2 font-semibold">
-            <Trophy className="h-5 w-5 text-primary" />
-            <span className="hidden sm:inline">Bench'd</span>
+            <img src={benchdLogo} alt="Bench'd" className="h-8 w-auto" />
           </Link>
           <nav className="flex items-center gap-1">
             <Button asChild variant="ghost" size="sm">
