@@ -25,14 +25,14 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Footy Coach — AFL Team Manager" },
+      { title: "Bench'd — AFL Team Manager" },
       {
         name: "description",
         content:
           "Manage your Australian football team: roster, positions on the ground, rotations, live stats and quarter timers.",
       },
-      { property: "og:title", content: "Footy Coach — AFL Team Manager" },
-      { name: "twitter:title", content: "Footy Coach — AFL Team Manager" },
+      { property: "og:title", content: "Bench'd — AFL Team Manager" },
+      { name: "twitter:title", content: "Bench'd — AFL Team Manager" },
       { name: "description", content: "AFL Field Planner helps Australian football coaches manage team lists, player positions, and game statistics." },
       { property: "og:description", content: "AFL Field Planner helps Australian football coaches manage team lists, player positions, and game statistics." },
       { name: "twitter:description", content: "AFL Field Planner helps Australian football coaches manage team lists, player positions, and game statistics." },

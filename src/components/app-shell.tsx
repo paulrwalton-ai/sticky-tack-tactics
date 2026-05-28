@@ -27,7 +27,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-3 px-4 py-3">
           <Link to="/teams" className="flex items-center gap-2 font-semibold">
             <Trophy className="h-5 w-5 text-primary" />
-            <span className="hidden sm:inline">Footy Coach</span>
+            <span className="hidden sm:inline">Bench'd</span>
           </Link>
           <nav className="flex items-center gap-1">
             <Button asChild variant="ghost" size="sm">
