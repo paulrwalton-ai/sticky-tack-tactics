@@ -78,7 +78,7 @@ function AuthPage() {
           <Link to="/" className="text-sm text-muted-foreground hover:underline">
             ← back
           </Link>
-          <h1 className="mt-2 text-2xl font-bold">Footy Coach</h1>
+          <h1 className="mt-2 text-2xl font-bold">Bench'd</h1>
         </div>
         <Tabs defaultValue="signin">
           <TabsList className="grid w-full grid-cols-2">

@@ -24,7 +24,7 @@ function Home() {
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <Trophy className="h-8 w-8" />
           </div>
-          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Footy Coach</h1>
+          <h1 className="text-4xl font-bold tracking-tight md:text-5xl">Bench'd</h1>
           <p className="mx-auto mt-3 max-w-xl text-muted-foreground">
             Manage your Australian football team from the sideline. Roster, positions, rotations,
             stats and quarter timers — all in one place.
