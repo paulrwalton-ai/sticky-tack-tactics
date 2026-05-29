@@ -260,8 +260,8 @@ function LiveMatch() {
       cur[stat] = Math.max(0, (cur[stat] ?? 0) + delta);
       return { ...s, [playerId]: cur };
     });
-    // When a player scores, roll it into the team totals (club teams only)
-    if (!isIndividualMatch && (stat === "goal" || stat === "behind")) {
+    // When a player scores, roll it into the team totals (when scoring is enabled)
+    if (canScore && (stat === "goal" || stat === "behind")) {
       const field = stat === "goal" ? "team_score_goals" : "team_score_behinds";
       const cur = (match as any)[field] as number;
       const nv = Math.max(0, cur + delta);
