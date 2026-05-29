@@ -47,14 +47,24 @@ const PLANS: Array<{
     features: ["1 player", "Up to 2 teams", "Live position planner", "Player time on field"],
   },
   {
+    id: "starter",
+    name: "Starter",
+    blurb: "Try Bench'd with up to 2 players.",
+    prices: {
+      monthly: { amount: "Free", priceId: null },
+      yearly: { amount: "Free", priceId: null },
+    },
+    features: ["Up to 2 players", "Up to 2 teams", "Live position planner", "Player time on field"],
+  },
+  {
     id: "pro",
     name: "Pro",
-    blurb: "For individual coaches managing a small squad.",
+    blurb: "For individual coaches managing a full squad.",
     prices: {
       monthly: { amount: "$9", priceId: "pro_monthly" },
       yearly: { amount: "$90", priceId: "pro_yearly" },
     },
-    features: ["Up to 4 players", "Team scoring (goals, behinds)", "Match stats & summaries", "PDF player exports"],
+    features: ["Up to 24 players", "1 team", "Team scoring (goals, behinds)", "Match stats & summaries", "PDF player exports"],
   },
   {
     id: "club",
