@@ -101,9 +101,17 @@ function TeamsPage() {
         </Card>
       )}
 
-      {accountType === "individual" && personalTeams.length >= 2 ? (
-        <Card className="mb-4 p-4 text-sm text-muted-foreground">
-          Individual accounts may have up to 2 teams. Delete one to add another.
+      {accountType === "individual" && personalTeams.length >= teamLimit ? (
+        <Card className="mb-4 p-4 text-sm">
+          <p className="mb-2 text-muted-foreground">
+            You've reached the {teamLimit}-team limit on the{" "}
+            <span className="font-medium capitalize">{tier}</span> plan.
+          </p>
+          {tier !== "club" && (
+            <Button asChild size="sm">
+              <Link to="/billing">Upgrade to add more teams</Link>
+            </Button>
+          )}
         </Card>
       ) : (
         <Card className="mb-4 p-4">
