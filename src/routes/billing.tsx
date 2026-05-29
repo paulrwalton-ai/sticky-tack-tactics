@@ -39,16 +39,6 @@ const PLANS: Array<{
   {
     id: "starter",
     name: "Starter",
-    blurb: "Try Bench'd with a single player.",
-    prices: {
-      monthly: { amount: "Free", priceId: null },
-      yearly: { amount: "Free", priceId: null },
-    },
-    features: ["1 player", "Up to 2 teams", "Live position planner", "Player time on field"],
-  },
-  {
-    id: "starter",
-    name: "Starter",
     blurb: "Try Bench'd with up to 2 players.",
     prices: {
       monthly: { amount: "Free", priceId: null },
