@@ -211,10 +211,12 @@ function BillingPage() {
                   <Button
                     className="w-full"
                     onClick={() => handleBuy(price.priceId)}
-                    disabled={checkoutLoading || !user}
+                    disabled={checkoutLoading || switchLoading || !user}
                   >
-                    {checkoutLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {tier !== "starter" ? "Switch plan" : "Subscribe"}
+                    {(checkoutLoading || switchLoading) && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {hasActiveSub ? "Switch plan" : "Subscribe"}
                   </Button>
                 )}
               </Card>
