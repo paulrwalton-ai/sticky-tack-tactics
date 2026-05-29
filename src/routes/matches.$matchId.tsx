@@ -242,6 +242,9 @@ function LiveMatch() {
   }
 
   const isIndividualMatch = match?.team?.club_id == null;
+  const { canTeamScore, tier } = useSubscription();
+  // Team scoring allowed for club teams, OR individuals on Pro/Club tier.
+  const canScore = !isIndividualMatch || canTeamScore;
 
   async function addStat(playerId: string, stat: StatType, delta: number) {
     await supabase.from("stat_events").insert({
