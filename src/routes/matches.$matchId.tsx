@@ -464,9 +464,15 @@ function LiveMatch() {
           </div>
         </div>
 
-        {isIndividualMatch ? (
-          <div className="mt-3 rounded border bg-muted/40 p-2 text-center text-xs text-muted-foreground">
-            Individual mode — team scores disabled. Player stats only.
+        {!canScore ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border bg-muted/40 p-2 text-xs">
+            <span className="text-muted-foreground">
+              Team scoring requires the Pro or Club plan (you're on{" "}
+              <span className="font-medium capitalize">{tier}</span>). Player stats still work.
+            </span>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/billing">Upgrade</Link>
+            </Button>
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
