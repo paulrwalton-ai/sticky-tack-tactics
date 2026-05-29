@@ -156,7 +156,7 @@ function AuthPage() {
                   <div className="flex items-center gap-2">
                     <RadioGroupItem value="individual" id="m-ind" />
                     <Label htmlFor="m-ind" className="font-normal">
-                      Individual (up to 4 players, 2 teams)
+                      Individual (up to 2 players, 2 teams — upgrade for more)
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">
