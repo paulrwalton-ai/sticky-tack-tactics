@@ -99,26 +99,34 @@ function AuthPage() {
             <TabsTrigger value="signup">Sign up</TabsTrigger>
           </TabsList>
           <TabsContent value="signin">
-            <form onSubmit={onSignIn} className="space-y-3 pt-4">
-              <div>
-                <Label htmlFor="si-email">Email</Label>
-                <Input id="si-email" type="email" required value={signInForm.email}
-                  onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="si-pw">Password</Label>
-                <Input id="si-pw" type="password" required value={signInForm.password}
-                  onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
-              </div>
-              <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? "..." : "Sign in"}
+            <div className="space-y-3 pt-4">
+              <Button type="button" variant="outline" className="w-full" onClick={onGoogle} disabled={busy}>
+                Continue with Google
               </Button>
-              <button type="button"
-                className="w-full text-center text-sm text-muted-foreground hover:underline"
-                onClick={onForgotPassword} disabled={busy}>
-                Forgot password?
-              </button>
-            </form>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
+              </div>
+              <form onSubmit={onSignIn} className="space-y-3">
+                <div>
+                  <Label htmlFor="si-email">Email</Label>
+                  <Input id="si-email" type="email" required value={signInForm.email}
+                    onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })} />
+                </div>
+                <div>
+                  <Label htmlFor="si-pw">Password</Label>
+                  <Input id="si-pw" type="password" required value={signInForm.password}
+                    onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
+                </div>
+                <Button type="submit" className="w-full" disabled={busy}>
+                  {busy ? "..." : "Sign in"}
+                </Button>
+                <button type="button"
+                  className="w-full text-center text-sm text-muted-foreground hover:underline"
+                  onClick={onForgotPassword} disabled={busy}>
+                  Forgot password?
+                </button>
+              </form>
+            </div>
           </TabsContent>
           <TabsContent value="signup">
             <form onSubmit={onSignUp} className="space-y-3 pt-4">
