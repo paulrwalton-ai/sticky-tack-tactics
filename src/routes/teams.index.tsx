@@ -26,6 +26,7 @@ interface Team {
 
 function TeamsPage() {
   const { user, accountType, clubs } = useAuth();
+  const { tier, teamLimit } = useSubscription();
   const [teams, setTeams] = useState<Team[]>([]);
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
