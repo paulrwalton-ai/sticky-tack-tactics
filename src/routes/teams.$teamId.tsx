@@ -136,16 +136,30 @@ function TeamDetail() {
       <Card className="mb-4 p-4">
         <h2 className="mb-3 font-semibold">Add player</h2>
         <form onSubmit={addPlayer} className="grid gap-2 sm:grid-cols-[80px_1fr_160px_auto]">
-          <Input type="number" placeholder="#" value={num} onChange={(e) => setNum(e.target.value)} />
-          <Input placeholder="Player name" value={name} onChange={(e) => setName(e.target.value)} />
-          <Input type="date" placeholder="DOB" value={dob} onChange={(e) => setDob(e.target.value)} />
-          <Button type="submit"><Plus className="h-4 w-4" /></Button>
+          <Input type="number" placeholder="#" value={num} onChange={(e) => setNum(e.target.value)} disabled={atLimit} />
+          <Input placeholder="Player name" value={name} onChange={(e) => setName(e.target.value)} disabled={atLimit} />
+          <Input type="date" placeholder="DOB" value={dob} onChange={(e) => setDob(e.target.value)} disabled={atLimit} />
+          <Button type="submit" disabled={atLimit}><Plus className="h-4 w-4" /></Button>
         </form>
         {isIndividual && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            Player limits depend on your plan — Starter: 1, Pro: 4, Club: unlimited.{" "}
-            <Link to="/billing" className="underline">View plans</Link>
-          </p>
+          atLimit ? (
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border border-primary/40 bg-primary/5 p-3 text-sm">
+              <span>
+                You've reached the {playerLimit}-player limit on the{" "}
+                <span className="font-medium capitalize">{tier}</span> plan.
+              </span>
+              {tier !== "club" && (
+                <Button asChild size="sm">
+                  <Link to="/billing">Upgrade</Link>
+                </Button>
+              )}
+            </div>
+          ) : (
+            <p className="mt-2 text-xs text-muted-foreground">
+              Player limits depend on your plan — Starter: 2, Pro: 24, Club: unlimited.{" "}
+              <Link to="/billing" className="underline">View plans</Link>
+            </p>
+          )
         )}
       </Card>
 
