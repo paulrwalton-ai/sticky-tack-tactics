@@ -13,6 +13,7 @@ import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 import { DrawOverlay } from "@/components/draw-overlay";
 import { PlayerStints } from "@/components/player-stints";
+import { useSubscription } from "@/hooks/useSubscription";
 import {
   DndContext,
   PointerSensor,
@@ -241,6 +242,9 @@ function LiveMatch() {
   }
 
   const isIndividualMatch = match?.team?.club_id == null;
+  const { canTeamScore, tier } = useSubscription();
+  // Team scoring allowed for club teams, OR individuals on Pro/Club tier.
+  const canScore = !isIndividualMatch || canTeamScore;
 
   async function addStat(playerId: string, stat: StatType, delta: number) {
     await supabase.from("stat_events").insert({
@@ -256,8 +260,8 @@ function LiveMatch() {
       cur[stat] = Math.max(0, (cur[stat] ?? 0) + delta);
       return { ...s, [playerId]: cur };
     });
-    // When a player scores, roll it into the team totals (club teams only)
-    if (!isIndividualMatch && (stat === "goal" || stat === "behind")) {
+    // When a player scores, roll it into the team totals (when scoring is enabled)
+    if (canScore && (stat === "goal" || stat === "behind")) {
       const field = stat === "goal" ? "team_score_goals" : "team_score_behinds";
       const cur = (match as any)[field] as number;
       const nv = Math.max(0, cur + delta);
@@ -460,9 +464,15 @@ function LiveMatch() {
           </div>
         </div>
 
-        {isIndividualMatch ? (
-          <div className="mt-3 rounded border bg-muted/40 p-2 text-center text-xs text-muted-foreground">
-            Individual mode — team scores disabled. Player stats only.
+        {!canScore ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded border bg-muted/40 p-2 text-xs">
+            <span className="text-muted-foreground">
+              Team scoring requires the Pro or Club plan (you're on{" "}
+              <span className="font-medium capitalize">{tier}</span>). Player stats still work.
+            </span>
+            <Button asChild size="sm" variant="outline">
+              <Link to="/billing">Upgrade</Link>
+            </Button>
           </div>
         ) : (
           <div className="mt-3 grid grid-cols-2 gap-2 text-sm">

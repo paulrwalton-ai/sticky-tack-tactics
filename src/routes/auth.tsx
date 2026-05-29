@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { useAuth } from "@/lib/auth";
 import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,6 +61,17 @@ function AuthPage() {
     if (error) toast.error(error);
     else toast.success("Account created — signed in.");
   }
+  async function onGoogle() {
+    setBusy(true);
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
+    if (result.error) {
+      setBusy(false);
+      toast.error("Google sign-in failed");
+    }
+    // If redirected, the browser navigates away; if tokens returned, AuthProvider takes over.
+  }
   async function onForgotPassword() {
     if (!signInForm.email) return toast.error("Enter your email above first");
     setBusy(true);
@@ -87,26 +99,34 @@ function AuthPage() {
             <TabsTrigger value="signup">Sign up</TabsTrigger>
           </TabsList>
           <TabsContent value="signin">
-            <form onSubmit={onSignIn} className="space-y-3 pt-4">
-              <div>
-                <Label htmlFor="si-email">Email</Label>
-                <Input id="si-email" type="email" required value={signInForm.email}
-                  onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })} />
-              </div>
-              <div>
-                <Label htmlFor="si-pw">Password</Label>
-                <Input id="si-pw" type="password" required value={signInForm.password}
-                  onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
-              </div>
-              <Button type="submit" className="w-full" disabled={busy}>
-                {busy ? "..." : "Sign in"}
+            <div className="space-y-3 pt-4">
+              <Button type="button" variant="outline" className="w-full" onClick={onGoogle} disabled={busy}>
+                Continue with Google
               </Button>
-              <button type="button"
-                className="w-full text-center text-sm text-muted-foreground hover:underline"
-                onClick={onForgotPassword} disabled={busy}>
-                Forgot password?
-              </button>
-            </form>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
+              </div>
+              <form onSubmit={onSignIn} className="space-y-3">
+                <div>
+                  <Label htmlFor="si-email">Email</Label>
+                  <Input id="si-email" type="email" required value={signInForm.email}
+                    onChange={(e) => setSignInForm({ ...signInForm, email: e.target.value })} />
+                </div>
+                <div>
+                  <Label htmlFor="si-pw">Password</Label>
+                  <Input id="si-pw" type="password" required value={signInForm.password}
+                    onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
+                </div>
+                <Button type="submit" className="w-full" disabled={busy}>
+                  {busy ? "..." : "Sign in"}
+                </Button>
+                <button type="button"
+                  className="w-full text-center text-sm text-muted-foreground hover:underline"
+                  onClick={onForgotPassword} disabled={busy}>
+                  Forgot password?
+                </button>
+              </form>
+            </div>
           </TabsContent>
           <TabsContent value="signup">
             <form onSubmit={onSignUp} className="space-y-3 pt-4">
@@ -136,7 +156,7 @@ function AuthPage() {
                   <div className="flex items-center gap-2">
                     <RadioGroupItem value="individual" id="m-ind" />
                     <Label htmlFor="m-ind" className="font-normal">
-                      Individual (up to 4 players, 2 teams)
+                      Individual (up to 2 players, 2 teams — upgrade for more)
                     </Label>
                   </div>
                   <div className="flex items-center gap-2">

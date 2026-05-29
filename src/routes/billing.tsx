@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 import { getPaddleEnvironment } from "@/lib/paddle";
-import { createCustomerPortal } from "@/utils/payments.functions";
+import { createCustomerPortal, changeSubscriptionPlan } from "@/utils/payments.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/billing")({
@@ -70,15 +70,37 @@ const PLANS: Array<{
 
 function BillingPage() {
   const { user } = useAuth();
-  const { tier, sub, cancelAtPeriodEnd, currentPeriodEnd, loading } = useSubscription();
+  const { tier, sub, cancelAtPeriodEnd, currentPeriodEnd, loading, reload } = useSubscription();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
   const [cycle, setCycle] = useState<Cycle>("monthly");
   const [portalLoading, setPortalLoading] = useState(false);
+  const [switchLoading, setSwitchLoading] = useState(false);
 
   const env = getPaddleEnvironment();
+  const hasActiveSub = !!sub && ["active", "trialing", "past_due"].includes(sub.status);
 
   async function handleBuy(priceId: string | null) {
     if (!priceId || !user) return;
+    // Existing subscriber → switch via Paddle subscription update (upgrade/downgrade).
+    if (hasActiveSub) {
+      setSwitchLoading(true);
+      try {
+        const res = await changeSubscriptionPlan({
+          data: { userId: user.id, environment: env, targetPriceId: priceId },
+        });
+        toast.success(
+          res.change === "upgrade"
+            ? "Plan upgraded — new limits apply immediately."
+            : "Downgrade scheduled — it takes effect at the end of your current billing cycle.",
+        );
+        await reload();
+      } catch (e: any) {
+        toast.error(e?.message ?? "Could not switch plan");
+      } finally {
+        setSwitchLoading(false);
+      }
+      return;
+    }
     await openCheckout({
       priceId,
       customerEmail: user.email,
@@ -189,10 +211,12 @@ function BillingPage() {
                   <Button
                     className="w-full"
                     onClick={() => handleBuy(price.priceId)}
-                    disabled={checkoutLoading || !user}
+                    disabled={checkoutLoading || switchLoading || !user}
                   >
-                    {checkoutLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                    {tier !== "starter" ? "Switch plan" : "Subscribe"}
+                    {(checkoutLoading || switchLoading) && (
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    )}
+                    {hasActiveSub ? "Switch plan" : "Subscribe"}
                   </Button>
                 )}
               </Card>
