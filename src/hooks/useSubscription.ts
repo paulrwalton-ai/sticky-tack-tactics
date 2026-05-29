@@ -15,8 +15,9 @@ interface SubRow {
 
 function deriveTier(row: SubRow | null): Tier {
   if (!row) return "starter";
+  // Past-due immediately downgrades to starter (per product decision).
   const active =
-    (["active", "trialing", "past_due"].includes(row.status) &&
+    (["active", "trialing"].includes(row.status) &&
       (!row.current_period_end || new Date(row.current_period_end) > new Date())) ||
     (row.status === "canceled" &&
       row.current_period_end &&
