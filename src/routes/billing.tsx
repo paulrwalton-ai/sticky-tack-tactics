@@ -10,7 +10,7 @@ import { useAuth } from "@/lib/auth";
 import { useSubscription } from "@/hooks/useSubscription";
 import { usePaddleCheckout } from "@/hooks/usePaddleCheckout";
 import { getPaddleEnvironment } from "@/lib/paddle";
-import { createCustomerPortal } from "@/utils/payments.functions";
+import { createCustomerPortal, changeSubscriptionPlan } from "@/utils/payments.functions";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/billing")({
