@@ -35,6 +35,7 @@ interface TeamMeta {
 function TeamDetail() {
   const { teamId } = Route.useParams();
   const { accountType } = useAuth();
+  const { tier, playerLimit } = useSubscription();
   const [team, setTeam] = useState<TeamMeta | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
@@ -42,6 +43,7 @@ function TeamDetail() {
   const [dob, setDob] = useState("");
 
   const isIndividual = team?.club_id === null;
+  const atLimit = isIndividual && players.length >= playerLimit;
 
   async function load() {
     const [{ data: t }, { data: pl }] = await Promise.all([
