@@ -61,6 +61,17 @@ function AuthPage() {
     if (error) toast.error(error);
     else toast.success("Account created — signed in.");
   }
+  async function onGoogle() {
+    setBusy(true);
+    const result = await lovable.auth.signInWithOAuth("google", {
+      redirect_uri: window.location.origin,
+    });
+    if (result.error) {
+      setBusy(false);
+      toast.error("Google sign-in failed");
+    }
+    // If redirected, the browser navigates away; if tokens returned, AuthProvider takes over.
+  }
   async function onForgotPassword() {
     if (!signInForm.email) return toast.error("Enter your email above first");
     setBusy(true);
