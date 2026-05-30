@@ -191,6 +191,7 @@ function AuthPage() {
                 {busy ? "..." : "Create account"}
               </Button>
             </form>
+            </div>
           </TabsContent>
         </Tabs>
       </Card>
