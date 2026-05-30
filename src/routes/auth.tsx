@@ -129,7 +129,14 @@ function AuthPage() {
             </div>
           </TabsContent>
           <TabsContent value="signup">
-            <form onSubmit={onSignUp} className="space-y-3 pt-4">
+            <div className="space-y-3 pt-4">
+              <Button type="button" variant="outline" className="w-full" onClick={onGoogle} disabled={busy}>
+                Sign up with Google
+              </Button>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <div className="h-px flex-1 bg-border" /> or <div className="h-px flex-1 bg-border" />
+              </div>
+            <form onSubmit={onSignUp} className="space-y-3">
               <div>
                 <Label htmlFor="su-name">Your name</Label>
                 <Input id="su-name" required value={signUpForm.displayName}
@@ -184,6 +191,7 @@ function AuthPage() {
                 {busy ? "..." : "Create account"}
               </Button>
             </form>
+            </div>
           </TabsContent>
         </Tabs>
       </Card>
