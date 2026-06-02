@@ -33,7 +33,8 @@ function Summary() {
       const { data: ev } = await supabase
         .from("stat_events")
         .select("player_id,stat,delta")
-        .eq("match_id", matchId);
+        .eq("match_id", matchId)
+        .eq("source", "club");
 
       const totals: Record<string, any> = {};
       for (const p of mp ?? []) {
