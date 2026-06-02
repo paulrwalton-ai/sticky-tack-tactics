@@ -148,7 +148,20 @@ function StatsPortal() {
         </Button>
       </Card>
 
-      <div className="space-y-2">
+      {locked && (
+        <Card className="mb-3 flex items-start gap-2 border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+          <Lock className="mt-0.5 h-4 w-4 text-amber-600" />
+          <div>
+            <div className="font-medium">Stats locked</div>
+            <div className="text-muted-foreground">
+              You can enter stats from {match.played_at ? new Date(match.played_at).toLocaleString() : "match start"}, or once the team starts the match.
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className={`space-y-2 ${locked ? "pointer-events-none opacity-60" : ""}`}>
+
         {rows.map((r) => {
           const s = stats[r.player_id] ?? ({} as any);
           return (
