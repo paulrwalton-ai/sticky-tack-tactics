@@ -98,9 +98,22 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
+  // Determine end-of-access from the current billing period; data retention is +7 days
+  const endIso: string | null = data.currentBillingPeriod?.endsAt ?? null;
+  const retentionIso = endIso
+    ? new Date(new Date(endIso).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   await getSupabase()
     .from("subscriptions")
-    .update({ status: "canceled", updated_at: new Date().toISOString() })
+    .update({
+      status: "canceled",
+      current_period_end: endIso,
+      data_retention_until: retentionIso,
+      scheduled_change_action: null,
+      scheduled_change_at: null,
+      scheduled_change_price_id: null,
+      updated_at: new Date().toISOString(),
+    })
     .eq("paddle_subscription_id", data.id)
     .eq("environment", env);
 }
