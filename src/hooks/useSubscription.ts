@@ -11,19 +11,38 @@ interface SubRow {
   status: string;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  past_due_since: string | null;
+  data_retention_until: string | null;
+  scheduled_change_action: string | null;
+  scheduled_change_at: string | null;
+  scheduled_change_price_id: string | null;
+}
+
+function isActiveRow(row: SubRow | null): boolean {
+  if (!row) return false;
+  const now = Date.now();
+  if (["active", "trialing"].includes(row.status)) {
+    return !row.current_period_end || new Date(row.current_period_end).getTime() > now;
+  }
+  if (row.status === "past_due") {
+    // 24h grace from past_due_since
+    return (
+      !!row.past_due_since &&
+      now - new Date(row.past_due_since).getTime() < 24 * 60 * 60 * 1000
+    );
+  }
+  if (row.status === "canceled") {
+    return (
+      !!row.current_period_end && new Date(row.current_period_end).getTime() > now
+    );
+  }
+  return false;
 }
 
 function deriveTier(row: SubRow | null): Tier {
-  if (!row) return "starter";
-  const active =
-    (["active", "trialing"].includes(row.status) &&
-      (!row.current_period_end || new Date(row.current_period_end) > new Date())) ||
-    (row.status === "canceled" &&
-      row.current_period_end &&
-      new Date(row.current_period_end) > new Date());
-  if (!active) return "starter";
-  if (row.product_id === "club_plan") return "club";
-  if (row.product_id === "pro_plan") return "pro";
+  if (!isActiveRow(row)) return "starter";
+  if (row!.product_id === "club_plan") return "club";
+  if (row!.product_id === "pro_plan") return "pro";
   return "starter";
 }
 
