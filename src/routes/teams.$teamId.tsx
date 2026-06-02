@@ -24,6 +24,8 @@ interface Player {
   active: boolean;
   date_of_birth: string | null;
   expires_at: string | null;
+  player_code: string | null;
+  parents_enabled: boolean | null;
 }
 interface TeamMeta {
   name: string;
