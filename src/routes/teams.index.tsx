@@ -32,7 +32,7 @@ interface LinkedPlayer {
 
 function TeamsPage() {
   const { user, accountType, clubs } = useAuth();
-  const { tier, teamLimit, isParent } = useSubscription();
+  const { tier, teamLimit, isParent, loading: subLoading } = useSubscription();
   const [teams, setTeams] = useState<Team[]>([]);
   const [linkedPlayers, setLinkedPlayers] = useState<LinkedPlayer[]>([]);
   const [name, setName] = useState("");
