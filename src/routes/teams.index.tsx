@@ -177,8 +177,8 @@ function TeamsPage() {
             </>
           )}
         </>
-      )}
     </AppShell>
+
   );
 }
 
