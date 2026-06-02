@@ -16,7 +16,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "individual" | "join" | "create";
+type Mode = "individual" | "join" | "create" | "parent";
 
 function AuthPage() {
   const { user, signIn, signUp } = useAuth();
