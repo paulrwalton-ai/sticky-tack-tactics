@@ -47,6 +47,9 @@ function TeamDetail() {
 
   const isIndividual = team?.club_id === null;
   const atLimit = isIndividual && players.length >= playerLimit;
+  const isClubAdmin =
+    !!team?.club_id &&
+    !!clubs.find((c) => c.club_id === team.club_id && (c.isOwner || c.role === "admin"));
 
   async function load() {
     const [{ data: t }, { data: pl }] = await Promise.all([
@@ -57,7 +60,7 @@ function TeamDetail() {
         .single(),
       supabase
         .from("players")
-        .select("id,name,jumper_number,active,date_of_birth,expires_at")
+        .select("id,name,jumper_number,active,date_of_birth,expires_at,player_code,parents_enabled")
         .eq("team_id", teamId)
         .order("jumper_number"),
     ]);
