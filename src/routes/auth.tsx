@@ -180,6 +180,12 @@ function AuthPage() {
                     <RadioGroupItem value="create" id="m-create" />
                     <Label htmlFor="m-create" className="font-normal">Create a club</Label>
                   </div>
+                  <div className="flex items-center gap-2">
+                    <RadioGroupItem value="parent" id="m-parent" />
+                    <Label htmlFor="m-parent" className="font-normal">
+                      I have a player code (free — up to 3 players)
+                    </Label>
+                  </div>
                 </RadioGroup>
                 {signUpForm.mode === "join" && (
                   <Input placeholder="Club code (e.g. AB12CD)"
@@ -190,6 +196,19 @@ function AuthPage() {
                   <Input placeholder="Club name"
                     value={signUpForm.clubName}
                     onChange={(e) => setSignUpForm({ ...signUpForm, clubName: e.target.value })} />
+                )}
+                {signUpForm.mode === "parent" && (
+                  <div className="space-y-2">
+                    <Input placeholder="Club player code"
+                      value={signUpForm.clubPlayerCode}
+                      onChange={(e) => setSignUpForm({ ...signUpForm, clubPlayerCode: e.target.value.toUpperCase() })} />
+                    <Input placeholder="Player code (from your club)"
+                      value={signUpForm.playerCode}
+                      onChange={(e) => setSignUpForm({ ...signUpForm, playerCode: e.target.value.toUpperCase() })} />
+                    <p className="text-xs text-muted-foreground">
+                      Both codes are provided by your club. Linked accounts get free access.
+                    </p>
+                  </div>
                 )}
               </div>
 
