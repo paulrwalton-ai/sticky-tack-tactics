@@ -45,6 +45,11 @@ function NewMatch() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [opponent, setOpponent] = useState("");
   const [venue, setVenue] = useState("");
+  const [playedAt, setPlayedAt] = useState(() => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  });
   const [onField, setOnField] = useState(18);
   const [onBench, setOnBench] = useState(4);
   const [quarterMin, setQuarterMin] = useState(20);
