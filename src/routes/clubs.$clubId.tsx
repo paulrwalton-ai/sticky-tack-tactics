@@ -62,7 +62,7 @@ function ClubPage() {
 
   async function load() {
     const [{ data: c }, { data: m }, { data: t }] = await Promise.all([
-      supabase.from("clubs").select("id,name,code,owner_id").eq("id", clubId).maybeSingle(),
+      supabase.from("clubs").select("id,name,code,player_code,parents_enabled,owner_id").eq("id", clubId).maybeSingle(),
       supabase
         .from("club_members")
         .select("id,user_id,role,profile:profiles(display_name)")
