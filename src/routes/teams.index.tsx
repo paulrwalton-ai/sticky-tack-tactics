@@ -32,7 +32,7 @@ interface LinkedPlayer {
 
 function TeamsPage() {
   const { user, accountType, clubs } = useAuth();
-  const { tier, teamLimit, isParent } = useSubscription();
+  const { tier, teamLimit, isParent, loading: subLoading } = useSubscription();
   const [teams, setTeams] = useState<Team[]>([]);
   const [linkedPlayers, setLinkedPlayers] = useState<LinkedPlayer[]>([]);
   const [name, setName] = useState("");
@@ -89,6 +89,14 @@ function TeamsPage() {
 
   const personalTeams = teams.filter((t) => !t.club_id);
   const clubTeams = teams.filter((t) => t.club_id);
+
+  if (subLoading || loading) {
+    return (
+      <AppShell title="Loading…">
+        <p className="text-muted-foreground">Loading…</p>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell title={isParent ? "My Players" : "My Teams"}>
