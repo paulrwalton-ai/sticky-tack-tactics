@@ -121,10 +121,19 @@ function ClubPage() {
     load();
   }
 
-  function copyCode() {
+  function copyCode(code: string, label: string) {
+    navigator.clipboard.writeText(code);
+    toast.success(`${label} copied`);
+  }
+
+  async function toggleParents(checked: boolean) {
     if (!club) return;
-    navigator.clipboard.writeText(club.code);
-    toast.success("Code copied");
+    const { error } = await supabase
+      .from("clubs")
+      .update({ parents_enabled: checked })
+      .eq("id", club.id);
+    if (error) return toast.error(error.message);
+    setClub({ ...club, parents_enabled: checked });
   }
 
   if (!club) {
