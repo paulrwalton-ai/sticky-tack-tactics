@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Copy, Trash2, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 
