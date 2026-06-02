@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as MyPlayersRouteImport } from './routes/my-players'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -35,6 +36,11 @@ const SuperAdminRoute = SuperAdminRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MyPlayersRoute = MyPlayersRouteImport.update({
+  id: '/my-players',
+  path: '/my-players',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BillingRoute = BillingRouteImport.update({
@@ -119,6 +125,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/my-players': typeof MyPlayersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/super-admin': typeof SuperAdminRoute
   '/clubs/$clubId': typeof ClubsClubIdRoute
@@ -138,6 +145,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/my-players': typeof MyPlayersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/super-admin': typeof SuperAdminRoute
   '/clubs/$clubId': typeof ClubsClubIdRoute
@@ -158,6 +166,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/my-players': typeof MyPlayersRoute
   '/reset-password': typeof ResetPasswordRoute
   '/super-admin': typeof SuperAdminRoute
   '/clubs/$clubId': typeof ClubsClubIdRoute
@@ -179,6 +188,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/billing'
+    | '/my-players'
     | '/reset-password'
     | '/super-admin'
     | '/clubs/$clubId'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/billing'
+    | '/my-players'
     | '/reset-password'
     | '/super-admin'
     | '/clubs/$clubId'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/billing'
+    | '/my-players'
     | '/reset-password'
     | '/super-admin'
     | '/clubs/$clubId'
@@ -237,6 +249,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   BillingRoute: typeof BillingRoute
+  MyPlayersRoute: typeof MyPlayersRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SuperAdminRoute: typeof SuperAdminRoute
   ClubsClubIdRoute: typeof ClubsClubIdRoute
@@ -264,6 +277,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/my-players': {
+      id: '/my-players'
+      path: '/my-players'
+      fullPath: '/my-players'
+      preLoaderRoute: typeof MyPlayersRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/billing': {
@@ -393,6 +413,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   BillingRoute: BillingRoute,
+  MyPlayersRoute: MyPlayersRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SuperAdminRoute: SuperAdminRoute,
   ClubsClubIdRoute: ClubsClubIdRoute,
