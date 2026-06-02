@@ -190,17 +190,39 @@ function TeamDetail() {
           {players.map((p) => {
             const days = daysUntil(p.expires_at);
             return (
-              <Card key={p.id} className="flex items-center gap-3 p-3">
+              <Card key={p.id} className="flex flex-wrap items-center gap-3 p-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
                   {p.jumper_number}
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-[140px]">
                   <div className="font-medium">{p.name}</div>
-                  <div className="flex gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                     {p.date_of_birth && <span>DOB {p.date_of_birth}</span>}
                     {days !== null && <span>Expires in {days}d</span>}
+                    {isClubAdmin && p.player_code && (
+                      <span className="font-mono">code: {p.player_code}</span>
+                    )}
                   </div>
                 </div>
+                {isClubAdmin && p.player_code && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Copy player code"
+                    onClick={() => copyPlayerCode(p.player_code!)}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                )}
+                {isClubAdmin && (
+                  <label className="flex items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Parents</span>
+                    <Switch
+                      checked={p.parents_enabled !== false}
+                      onCheckedChange={(c) => togglePlayerParents(p, c)}
+                    />
+                  </label>
+                )}
                 {accountType === "individual" && (
                   <Button
                     variant="ghost"
