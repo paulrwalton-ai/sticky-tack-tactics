@@ -157,6 +157,10 @@ function NewMatch() {
             <Label>Venue</Label>
             <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
           </div>
+          <div className="sm:col-span-2">
+            <Label>Date &amp; time</Label>
+            <Input type="datetime-local" value={playedAt} onChange={(e) => setPlayedAt(e.target.value)} />
+          </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
