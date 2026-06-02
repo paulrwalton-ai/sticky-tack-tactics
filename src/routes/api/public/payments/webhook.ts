@@ -51,14 +51,34 @@ async function handleSubscriptionCreated(data: any, env: PaddleEnv) {
 
 async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
   const { id, status, currentBillingPeriod, scheduledChange, items } = data;
+  const nowIso = new Date().toISOString();
+
+  // Load current row so we only set past_due_since on the FIRST past_due transition
+  const { data: existing } = await getSupabase()
+    .from("subscriptions")
+    .select("status,past_due_since")
+    .eq("paddle_subscription_id", id)
+    .eq("environment", env)
+    .maybeSingle();
+
   const update: Record<string, unknown> = {
     status,
     current_period_start: currentBillingPeriod?.startsAt,
     current_period_end: currentBillingPeriod?.endsAt,
     cancel_at_period_end: scheduledChange?.action === "cancel",
-    updated_at: new Date().toISOString(),
+    scheduled_change_action: scheduledChange?.action ?? null,
+    scheduled_change_at: scheduledChange?.effectiveAt ?? null,
+    updated_at: nowIso,
   };
-  // If items changed (upgrade/downgrade applied), update product/price too
+
+  // Track 24h past-due grace window
+  if (status === "past_due") {
+    if (!existing?.past_due_since) update.past_due_since = nowIso;
+  } else if (status === "active" || status === "trialing") {
+    update.past_due_since = null;
+  }
+
+  // If items changed (upgrade/downgrade applied), update product/price + scheduled target
   const item = items?.[0];
   const priceId = item?.price?.importMeta?.externalId;
   const productId = item?.product?.importMeta?.externalId;
@@ -66,6 +86,10 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
     update.price_id = priceId;
     update.product_id = productId;
   }
+  const scheduledItem = scheduledChange?.items?.[0];
+  update.scheduled_change_price_id =
+    scheduledItem?.price?.importMeta?.externalId ?? null;
+
   await getSupabase()
     .from("subscriptions")
     .update(update)
@@ -74,9 +98,22 @@ async function handleSubscriptionUpdated(data: any, env: PaddleEnv) {
 }
 
 async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
+  // Determine end-of-access from the current billing period; data retention is +7 days
+  const endIso: string | null = data.currentBillingPeriod?.endsAt ?? null;
+  const retentionIso = endIso
+    ? new Date(new Date(endIso).getTime() + 7 * 24 * 60 * 60 * 1000).toISOString()
+    : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
   await getSupabase()
     .from("subscriptions")
-    .update({ status: "canceled", updated_at: new Date().toISOString() })
+    .update({
+      status: "canceled",
+      current_period_end: endIso,
+      data_retention_until: retentionIso,
+      scheduled_change_action: null,
+      scheduled_change_at: null,
+      scheduled_change_price_id: null,
+      updated_at: new Date().toISOString(),
+    })
     .eq("paddle_subscription_id", data.id)
     .eq("environment", env);
 }

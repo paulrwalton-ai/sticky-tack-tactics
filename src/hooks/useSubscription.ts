@@ -11,19 +11,38 @@ interface SubRow {
   status: string;
   current_period_end: string | null;
   cancel_at_period_end: boolean;
+  past_due_since: string | null;
+  data_retention_until: string | null;
+  scheduled_change_action: string | null;
+  scheduled_change_at: string | null;
+  scheduled_change_price_id: string | null;
+}
+
+function isActiveRow(row: SubRow | null): boolean {
+  if (!row) return false;
+  const now = Date.now();
+  if (["active", "trialing"].includes(row.status)) {
+    return !row.current_period_end || new Date(row.current_period_end).getTime() > now;
+  }
+  if (row.status === "past_due") {
+    // 24h grace from past_due_since
+    return (
+      !!row.past_due_since &&
+      now - new Date(row.past_due_since).getTime() < 24 * 60 * 60 * 1000
+    );
+  }
+  if (row.status === "canceled") {
+    return (
+      !!row.current_period_end && new Date(row.current_period_end).getTime() > now
+    );
+  }
+  return false;
 }
 
 function deriveTier(row: SubRow | null): Tier {
-  if (!row) return "starter";
-  const active =
-    (["active", "trialing"].includes(row.status) &&
-      (!row.current_period_end || new Date(row.current_period_end) > new Date())) ||
-    (row.status === "canceled" &&
-      row.current_period_end &&
-      new Date(row.current_period_end) > new Date());
-  if (!active) return "starter";
-  if (row.product_id === "club_plan") return "club";
-  if (row.product_id === "pro_plan") return "pro";
+  if (!isActiveRow(row)) return "starter";
+  if (row!.product_id === "club_plan") return "club";
+  if (row!.product_id === "pro_plan") return "pro";
   return "starter";
 }
 
@@ -44,7 +63,9 @@ export function useSubscription() {
     const [{ data: s }, { count }] = await Promise.all([
       supabase
         .from("subscriptions")
-        .select("product_id,price_id,status,current_period_end,cancel_at_period_end")
+        .select(
+          "product_id,price_id,status,current_period_end,cancel_at_period_end,past_due_since,data_retention_until,scheduled_change_action,scheduled_change_at,scheduled_change_price_id",
+        )
         .eq("user_id", user.id)
         .eq("environment", env)
         .order("created_at", { ascending: false })
@@ -84,6 +105,30 @@ export function useSubscription() {
 
   const isParent = parentLinks > 0;
   const tier: Tier = isParent ? "parent" : deriveTier(sub);
+
+  const now = Date.now();
+  const isActive = isActiveRow(sub);
+  const pastDueGrace =
+    sub?.status === "past_due" && isActive
+      ? Math.max(
+          0,
+          24 * 60 * 60 * 1000 -
+            (now - new Date(sub.past_due_since!).getTime()),
+        )
+      : 0;
+  const inExportGrace =
+    !isActive &&
+    !!sub?.data_retention_until &&
+    new Date(sub.data_retention_until).getTime() > now;
+  const scheduledDowngradeAt =
+    sub?.scheduled_change_action === "cancel" || sub?.scheduled_change_price_id
+      ? sub.scheduled_change_at
+      : null;
+  const downgradeReminderDue =
+    !!scheduledDowngradeAt &&
+    new Date(scheduledDowngradeAt).getTime() - now <= 24 * 60 * 60 * 1000 &&
+    new Date(scheduledDowngradeAt).getTime() > now;
+
   return {
     loading,
     tier,
@@ -97,6 +142,12 @@ export function useSubscription() {
     canTeamScore: tier === "pro" || tier === "club",
     cancelAtPeriodEnd: sub?.cancel_at_period_end ?? false,
     currentPeriodEnd: sub?.current_period_end ?? null,
+    pastDueGraceMs: pastDueGrace,
+    inExportGrace,
+    dataRetentionUntil: sub?.data_retention_until ?? null,
+    scheduledDowngradeAt,
+    scheduledDowngradePriceId: sub?.scheduled_change_price_id ?? null,
+    downgradeReminderDue,
     reload: load,
   };
 }

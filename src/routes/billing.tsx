@@ -70,7 +70,20 @@ const PLANS: Array<{
 
 function BillingPage() {
   const { user } = useAuth();
-  const { tier, sub, cancelAtPeriodEnd, currentPeriodEnd, loading, reload } = useSubscription();
+  const {
+    tier,
+    sub,
+    cancelAtPeriodEnd,
+    currentPeriodEnd,
+    loading,
+    reload,
+    inExportGrace,
+    dataRetentionUntil,
+    scheduledDowngradeAt,
+    scheduledDowngradePriceId,
+    downgradeReminderDue,
+    pastDueGraceMs,
+  } = useSubscription();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
   const [cycle, setCycle] = useState<Cycle>("monthly");
   const [portalLoading, setPortalLoading] = useState(false);
@@ -121,10 +134,50 @@ function BillingPage() {
     }
   }
 
+  const fmt = (iso: string | null) =>
+    iso ? new Date(iso).toLocaleString() : "";
+
   return (
     <>
       <PaymentTestModeBanner />
       <AppShell title="Plans & billing">
+        {!loading && sub?.status === "past_due" && pastDueGraceMs > 0 && (
+          <Card className="mb-4 border-orange-300 bg-orange-50 p-4 text-sm text-orange-900">
+            <div className="font-semibold">Payment failed</div>
+            <p className="mt-1">
+              We couldn't process your last payment. You have about{" "}
+              {Math.ceil(pastDueGraceMs / (60 * 60 * 1000))} hours of access left.
+              Update your payment method to keep your plan active.
+            </p>
+            <Button size="sm" className="mt-2" onClick={handleManage} disabled={portalLoading}>
+              Update payment method
+            </Button>
+          </Card>
+        )}
+        {!loading && downgradeReminderDue && (
+          <Card className="mb-4 border-amber-300 bg-amber-50 p-4 text-sm text-amber-900">
+            <div className="font-semibold">
+              {cancelAtPeriodEnd ? "Cancellation" : "Downgrade"} scheduled for {fmt(scheduledDowngradeAt)}
+            </div>
+            <p className="mt-1">
+              {cancelAtPeriodEnd
+                ? "Your subscription ends within 24 hours. Resubscribe to keep your current plan."
+                : `Your plan changes to ${scheduledDowngradePriceId?.replace("_", " ")} within 24 hours. Stay on your current plan to keep all features.`}
+            </p>
+            <Button size="sm" className="mt-2" onClick={handleManage} disabled={portalLoading}>
+              Manage subscription
+            </Button>
+          </Card>
+        )}
+        {!loading && inExportGrace && (
+          <Card className="mb-4 border-red-300 bg-red-50 p-4 text-sm text-red-900">
+            <div className="font-semibold">Your access has ended</div>
+            <p className="mt-1">
+              You can still download player statistics until {fmt(dataRetentionUntil)}.
+              After that, your data will be permanently deleted. Resubscribe to keep it.
+            </p>
+          </Card>
+        )}
         {!loading && tier !== "starter" && (
           <Card className="mb-6 p-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
