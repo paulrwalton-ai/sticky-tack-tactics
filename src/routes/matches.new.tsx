@@ -45,6 +45,11 @@ function NewMatch() {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [opponent, setOpponent] = useState("");
   const [venue, setVenue] = useState("");
+  const [playedAt, setPlayedAt] = useState(() => {
+    const d = new Date();
+    d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+    return d.toISOString().slice(0, 16);
+  });
   const [onField, setOnField] = useState(18);
   const [onBench, setOnBench] = useState(4);
   const [quarterMin, setQuarterMin] = useState(20);
@@ -92,6 +97,7 @@ function NewMatch() {
         team_id: teamId,
         opponent,
         venue,
+        played_at: new Date(playedAt).toISOString(),
         players_on_field: onField,
         players_on_bench: onBench,
         quarter_length_seconds: quarterMin * 60,
@@ -150,6 +156,10 @@ function NewMatch() {
           <div>
             <Label>Venue</Label>
             <Input value={venue} onChange={(e) => setVenue(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <Label>Date &amp; time</Label>
+            <Input type="datetime-local" value={playedAt} onChange={(e) => setPlayedAt(e.target.value)} />
           </div>
         </div>
         <div className="grid gap-3 sm:grid-cols-3">

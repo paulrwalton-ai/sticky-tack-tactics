@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { positionLabel } from "@/lib/positions";
 import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Lock } from "lucide-react";
 
 export const Route = createFileRoute("/matches/$matchId/stats")({
   component: StatsPortal,
@@ -35,6 +37,7 @@ interface Row {
 
 function StatsPortal() {
   const { matchId } = Route.useParams();
+  const { isParent } = useSubscription();
   const [match, setMatch] = useState<any>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [stats, setStats] = useState<Record<string, Record<StatType, number>>>({});
@@ -62,7 +65,17 @@ function StatsPortal() {
     load();
   }, [load]);
 
+  const matchStarted =
+    match?.status === "in_progress" ||
+    match?.status === "completed" ||
+    (match?.played_at && new Date(match.played_at).getTime() <= Date.now());
+  const locked = isParent && !matchStarted;
+
   async function tap(playerId: string, stat: StatType) {
+    if (locked) {
+      toast.error("Stats unlock at match start time");
+      return;
+    }
     setStats((s) => {
       const cur = { ...(s[playerId] ?? {}) } as Record<StatType, number>;
       cur[stat] = (cur[stat] ?? 0) + 1;
@@ -74,6 +87,7 @@ function StatsPortal() {
       stat,
       delta: 1,
       quarter: match?.current_quarter ?? 1,
+      source: isParent ? "parent" : "club",
     });
     if (error) toast.error(error.message);
   }
@@ -134,7 +148,20 @@ function StatsPortal() {
         </Button>
       </Card>
 
-      <div className="space-y-2">
+      {locked && (
+        <Card className="mb-3 flex items-start gap-2 border-amber-500/40 bg-amber-500/5 p-3 text-sm">
+          <Lock className="mt-0.5 h-4 w-4 text-amber-600" />
+          <div>
+            <div className="font-medium">Stats locked</div>
+            <div className="text-muted-foreground">
+              You can enter stats from {match.played_at ? new Date(match.played_at).toLocaleString() : "match start"}, or once the team starts the match.
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className={`space-y-2 ${locked ? "pointer-events-none opacity-60" : ""}`}>
+
         {rows.map((r) => {
           const s = stats[r.player_id] ?? ({} as any);
           return (
