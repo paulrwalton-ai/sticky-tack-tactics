@@ -65,7 +65,17 @@ function StatsPortal() {
     load();
   }, [load]);
 
+  const matchStarted =
+    match?.status === "in_progress" ||
+    match?.status === "completed" ||
+    (match?.played_at && new Date(match.played_at).getTime() <= Date.now());
+  const locked = isParent && !matchStarted;
+
   async function tap(playerId: string, stat: StatType) {
+    if (locked) {
+      toast.error("Stats unlock at match start time");
+      return;
+    }
     setStats((s) => {
       const cur = { ...(s[playerId] ?? {}) } as Record<StatType, number>;
       cur[stat] = (cur[stat] ?? 0) + 1;
@@ -77,6 +87,7 @@ function StatsPortal() {
       stat,
       delta: 1,
       quarter: match?.current_quarter ?? 1,
+      source: isParent ? "parent" : "club",
     });
     if (error) toast.error(error.message);
   }
