@@ -99,6 +99,20 @@ function TeamDetail() {
     load();
   }
 
+  async function togglePlayerParents(p: Player, checked: boolean) {
+    const { error } = await supabase
+      .from("players")
+      .update({ parents_enabled: checked })
+      .eq("id", p.id);
+    if (error) return toast.error(error.message);
+    setPlayers((prev) => prev.map((x) => (x.id === p.id ? { ...x, parents_enabled: checked } : x)));
+  }
+
+  function copyPlayerCode(code: string) {
+    navigator.clipboard.writeText(code);
+    toast.success("Player code copied");
+  }
+
   function daysUntil(iso: string | null) {
     if (!iso) return null;
     const ms = new Date(iso).getTime() - Date.now();
