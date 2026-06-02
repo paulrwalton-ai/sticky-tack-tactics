@@ -230,9 +230,14 @@ function ClubPage() {
         )}
       </Card>
 
-      {isAdmin && (
+      {canCreateTeam && (
         <Card className="mb-4 p-4">
-          <h2 className="mb-3 font-semibold">New team</h2>
+          <h2 className="mb-1 font-semibold">New team</h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            {isAdmin
+              ? "Admins can create up to 20 teams in this club."
+              : "Coaches and team managers can create 1 team per club."}
+          </p>
           <form onSubmit={addTeam} className="grid gap-2 sm:grid-cols-4">
             <Input placeholder="Team name" value={tName} onChange={(e) => setTName(e.target.value)} />
             <Input placeholder="Age group (U10)" value={tAge} onChange={(e) => setTAge(e.target.value)} />
