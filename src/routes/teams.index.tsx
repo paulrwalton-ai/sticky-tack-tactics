@@ -91,84 +91,123 @@ function TeamsPage() {
   const clubTeams = teams.filter((t) => t.club_id);
 
   return (
-    <AppShell title="My Teams">
-      {clubs.length > 0 && (
-        <Card className="mb-4 p-4">
-          <h2 className="mb-2 font-semibold">Clubs</h2>
-          <div className="space-y-2">
-            {clubs.map((c) => (
-              <Link
-                key={c.club_id}
-                to="/clubs/$clubId"
-                params={{ clubId: c.club_id }}
-                className="flex items-center justify-between rounded border p-2 hover:bg-muted"
-              >
-                <div className="flex items-center gap-2">
-                  <Users className="h-4 w-4 text-primary" />
-                  <span className="font-medium">{c.name}</span>
-                  <Badge variant="outline">{c.role}</Badge>
-                </div>
-                <ChevronRight className="h-4 w-4 text-muted-foreground" />
-              </Link>
-            ))}
-          </div>
-        </Card>
-      )}
-
-      {accountType === "individual" && personalTeams.length >= teamLimit ? (
-        <Card className="mb-4 p-4 text-sm">
-          <p className="mb-2 text-muted-foreground">
-            You've reached the {teamLimit}-team limit on the{" "}
-            <span className="font-medium capitalize">{tier}</span> plan.
-          </p>
-          {tier !== "club" && (
-            <Button asChild size="sm">
-              <Link to="/billing">Upgrade to add more teams</Link>
-            </Button>
+    <AppShell title={isParent ? "My Players" : "My Teams"}>
+      {isParent ? (
+        <>
+          <Card className="mb-4 p-4">
+            <h2 className="mb-2 font-semibold">My players</h2>
+            <p className="text-xs text-muted-foreground">
+              Tap a player to view stats or record stats for a live match.
+            </p>
+          </Card>
+          {loading ? (
+            <p className="text-muted-foreground">Loading…</p>
+          ) : linkedPlayers.length === 0 ? (
+            <p className="text-muted-foreground">No players linked yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {linkedPlayers.map((lp) => lp.player && (
+                <Link key={lp.id} to="/players/$playerId" params={{ playerId: lp.player.id }}>
+                  <Card className="flex items-center justify-between p-4">
+                    <div className="flex items-center gap-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
+                        {lp.player.jumper_number}
+                      </div>
+                      <div>
+                        <div className="font-medium">{lp.player.name}</div>
+                        <div className="text-xs text-muted-foreground">
+                          {lp.player.teams?.name ?? "Team"}
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Card>
+                </Link>
+              ))}
+            </div>
           )}
-        </Card>
-      ) : (
-        <Card className="mb-4 p-4">
-          <h2 className="mb-3 font-semibold">New personal team</h2>
-          <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_120px_120px_120px_auto]">
-            <Input placeholder="Team name" value={name} onChange={(e) => setName(e.target.value)} />
-            <Input placeholder="Age group" value={age} onChange={(e) => setAge(e.target.value)} />
-            <Input placeholder="Gender" value={gender} onChange={(e) => setGender(e.target.value)} />
-            <Input placeholder="Colour" value={colour} onChange={(e) => setColour(e.target.value)} />
-            <Button type="submit"><Plus className="h-4 w-4" /></Button>
-          </form>
-        </Card>
-      )}
-
-      {loading ? (
-        <p className="text-muted-foreground">Loading…</p>
-      ) : teams.length === 0 ? (
-        <p className="text-muted-foreground">No teams yet — create one above.</p>
+        </>
       ) : (
         <>
-          {personalTeams.length > 0 && (
-            <div className="mb-4">
-              <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
-                Personal
-              </h3>
+          {clubs.length > 0 && (
+            <Card className="mb-4 p-4">
+              <h2 className="mb-2 font-semibold">Clubs</h2>
               <div className="space-y-2">
-                {personalTeams.map((t) => (
-                  <TeamRow key={t.id} team={t} onRemove={remove} />
+                {clubs.map((c) => (
+                  <Link
+                    key={c.club_id}
+                    to="/clubs/$clubId"
+                    params={{ clubId: c.club_id }}
+                    className="flex items-center justify-between rounded border p-2 hover:bg-muted"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Users className="h-4 w-4 text-primary" />
+                      <span className="font-medium">{c.name}</span>
+                      <Badge variant="outline">{c.role}</Badge>
+                    </div>
+                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
+                  </Link>
                 ))}
               </div>
-            </div>
+            </Card>
           )}
-          {clubTeams.length > 0 && (
-            <div>
-              <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
-                Club teams
-              </h3>
-              <div className="space-y-2">
-                {clubTeams.map((t) => (
-                  <TeamRow key={t.id} team={t} onRemove={remove} />
-                ))}
-              </div>
-            </div>
+
+          {accountType === "individual" && personalTeams.length >= teamLimit ? (
+            <Card className="mb-4 p-4 text-sm">
+              <p className="mb-2 text-muted-foreground">
+                You've reached the {teamLimit}-team limit on the{" "}
+                <span className="font-medium capitalize">{tier}</span> plan.
+              </p>
+              {tier !== "club" && (
+                <Button asChild size="sm">
+                  <Link to="/billing">Upgrade to add more teams</Link>
+                </Button>
+              )}
+            </Card>
+          ) : (
+            <Card className="mb-4 p-4">
+              <h2 className="mb-3 font-semibold">New personal team</h2>
+              <form onSubmit={add} className="grid gap-2 sm:grid-cols-[1fr_120px_120px_120px_auto]">
+                <Input placeholder="Team name" value={name} onChange={(e) => setName(e.target.value)} />
+                <Input placeholder="Age group" value={age} onChange={(e) => setAge(e.target.value)} />
+                <Input placeholder="Gender" value={gender} onChange={(e) => setGender(e.target.value)} />
+                <Input placeholder="Colour" value={colour} onChange={(e) => setColour(e.target.value)} />
+                <Button type="submit"><Plus className="h-4 w-4" /></Button>
+              </form>
+            </Card>
+          )}
+
+          {loading ? (
+            <p className="text-muted-foreground">Loading…</p>
+          ) : teams.length === 0 ? (
+            <p className="text-muted-foreground">No teams yet — create one above.</p>
+          ) : (
+            <>
+              {personalTeams.length > 0 && (
+                <div className="mb-4">
+                  <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                    Personal
+                  </h3>
+                  <div className="space-y-2">
+                    {personalTeams.map((t) => (
+                      <TeamRow key={t.id} team={t} onRemove={remove} />
+                    ))}
+                  </div>
+                </div>
+              )}
+              {clubTeams.length > 0 && (
+                <div>
+                  <h3 className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
+                    Club teams
+                  </h3>
+                  <div className="space-y-2">
+                    {clubTeams.map((t) => (
+                      <TeamRow key={t.id} team={t} onRemove={remove} />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
           )}
         </>
       )}
