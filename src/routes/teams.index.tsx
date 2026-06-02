@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, ChevronRight, Trash2, Users } from "lucide-react";
+import { Plus, ChevronRight, Trash2, Users, User } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/teams/")({
@@ -24,10 +24,17 @@ interface Team {
   colour: string | null;
 }
 
+interface LinkedPlayer {
+  id: string;
+  player_id: string;
+  player: { id: string; name: string; jumper_number: number; teams: { name: string } | null } | null;
+}
+
 function TeamsPage() {
   const { user, accountType, clubs } = useAuth();
-  const { tier, teamLimit } = useSubscription();
+  const { tier, teamLimit, isParent } = useSubscription();
   const [teams, setTeams] = useState<Team[]>([]);
+  const [linkedPlayers, setLinkedPlayers] = useState<LinkedPlayer[]>([]);
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
@@ -35,12 +42,19 @@ function TeamsPage() {
   const [loading, setLoading] = useState(true);
 
   async function load() {
-    const { data, error } = await supabase
-      .from("teams")
-      .select("id,name,club_id,age_group,gender,colour")
-      .order("created_at");
+    const [{ data, error }, { data: links }] = await Promise.all([
+      supabase
+        .from("teams")
+        .select("id,name,club_id,age_group,gender,colour")
+        .order("created_at"),
+      supabase
+        .from("player_parents")
+        .select("id,player_id,player:players(id,name,jumper_number,teams(name))")
+        .eq("user_id", user?.id ?? ""),
+    ]);
     if (error) toast.error(error.message);
     else setTeams((data ?? []) as Team[]);
+    setLinkedPlayers((links ?? []) as any);
     setLoading(false);
   }
 
