@@ -168,6 +168,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         .from("profiles")
         .update({ account_type: "club", club_id: club.id })
         .eq("id", uid);
+    } else if (mode === "parent" && opts?.clubPlayerCode && opts?.playerCode) {
+      const clubPlayerCode = opts.clubPlayerCode.trim().toUpperCase();
+      const playerCode = opts.playerCode.trim().toUpperCase();
+      const { data: club } = await supabase
+        .from("clubs")
+        .select("id")
+        .eq("player_code", clubPlayerCode)
+        .maybeSingle();
+      if (!club) return { error: "Invalid club player code" };
+      const { data: player } = await supabase
+        .from("players")
+        .select("id, team_id, teams!inner(club_id)")
+        .eq("player_code", playerCode)
+        .maybeSingle();
+      if (!player || (player as any).teams?.club_id !== club.id) {
+        return { error: "Player code does not match this club" };
+      }
+      const { error: linkErr } = await supabase
+        .from("player_parents")
+        .insert({ player_id: (player as any).id, user_id: uid });
+      if (linkErr) return { error: linkErr.message };
     }
     // Refresh local state if we already have a session
     if (data.session) await loadAll(uid);
