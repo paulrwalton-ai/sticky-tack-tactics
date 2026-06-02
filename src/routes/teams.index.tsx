@@ -24,43 +24,37 @@ interface Team {
   colour: string | null;
 }
 
-interface LinkedPlayer {
-  id: string;
-  player_id: string;
-  player: { id: string; name: string; jumper_number: number; teams: { name: string } | null } | null;
-}
-
 function TeamsPage() {
   const { user, accountType, clubs } = useAuth();
   const { tier, teamLimit, isParent, loading: subLoading } = useSubscription();
+  const navigate = useNavigate();
   const [teams, setTeams] = useState<Team[]>([]);
-  const [linkedPlayers, setLinkedPlayers] = useState<LinkedPlayer[]>([]);
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [colour, setColour] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // Redirect parent accounts to the dedicated My Players route
+  useEffect(() => {
+    if (!subLoading && user && isParent) {
+      navigate({ to: "/my-players", replace: true });
+    }
+  }, [subLoading, user, isParent, navigate]);
+
   async function load() {
-    const [{ data, error }, { data: links }] = await Promise.all([
-      supabase
-        .from("teams")
-        .select("id,name,club_id,age_group,gender,colour")
-        .order("created_at"),
-      supabase
-        .from("player_parents")
-        .select("id,player_id,player:players(id,name,jumper_number,teams(name))")
-        .eq("user_id", user?.id ?? ""),
-    ]);
+    const { data, error } = await supabase
+      .from("teams")
+      .select("id,name,club_id,age_group,gender,colour")
+      .order("created_at");
     if (error) toast.error(error.message);
     else setTeams((data ?? []) as Team[]);
-    setLinkedPlayers((links ?? []) as any);
     setLoading(false);
   }
 
   useEffect(() => {
-    if (user) load();
-  }, [user]);
+    if (user && !isParent) load();
+  }, [user, isParent]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
