@@ -29,9 +29,11 @@ interface AuthCtx {
     password: string,
     displayName: string,
     opts?: {
-      mode?: "individual" | "join" | "create";
+      mode?: "individual" | "join" | "create" | "parent";
       clubCode?: string;
       clubName?: string;
+      clubPlayerCode?: string;
+      playerCode?: string;
     }
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
