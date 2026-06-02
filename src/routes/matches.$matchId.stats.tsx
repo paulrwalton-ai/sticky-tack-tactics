@@ -37,6 +37,7 @@ interface Row {
 
 function StatsPortal() {
   const { matchId } = Route.useParams();
+  const { isParent } = useSubscription();
   const [match, setMatch] = useState<any>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [stats, setStats] = useState<Record<string, Record<StatType, number>>>({});
