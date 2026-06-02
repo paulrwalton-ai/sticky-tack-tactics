@@ -445,12 +445,17 @@ export type Database = {
           created_at: string | null
           current_period_end: string | null
           current_period_start: string | null
+          data_retention_until: string | null
           environment: string
           id: string
           paddle_customer_id: string
           paddle_subscription_id: string
+          past_due_since: string | null
           price_id: string
           product_id: string
+          scheduled_change_action: string | null
+          scheduled_change_at: string | null
+          scheduled_change_price_id: string | null
           status: string
           updated_at: string | null
           user_id: string
@@ -460,12 +465,17 @@ export type Database = {
           created_at?: string | null
           current_period_end?: string | null
           current_period_start?: string | null
+          data_retention_until?: string | null
           environment?: string
           id?: string
           paddle_customer_id: string
           paddle_subscription_id: string
+          past_due_since?: string | null
           price_id: string
           product_id: string
+          scheduled_change_action?: string | null
+          scheduled_change_at?: string | null
+          scheduled_change_price_id?: string | null
           status?: string
           updated_at?: string | null
           user_id: string
@@ -475,12 +485,17 @@ export type Database = {
           created_at?: string | null
           current_period_end?: string | null
           current_period_start?: string | null
+          data_retention_until?: string | null
           environment?: string
           id?: string
           paddle_customer_id?: string
           paddle_subscription_id?: string
+          past_due_since?: string | null
           price_id?: string
           product_id?: string
+          scheduled_change_action?: string | null
+          scheduled_change_at?: string | null
+          scheduled_change_price_id?: string | null
           status?: string
           updated_at?: string | null
           user_id?: string
@@ -609,6 +624,10 @@ export type Database = {
       }
       is_club_member: {
         Args: { _club_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_in_export_grace: {
+        Args: { check_env?: string; user_uuid: string }
         Returns: boolean
       }
       is_parent_account: { Args: { _user_id: string }; Returns: boolean }
