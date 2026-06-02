@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { AppShell } from "@/components/app-shell";
 import { useAuth } from "@/lib/auth";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, ChevronRight, Trash2, Users, User } from "lucide-react";
+import { Plus, ChevronRight, Trash2, Users } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/teams/")({
@@ -24,43 +24,37 @@ interface Team {
   colour: string | null;
 }
 
-interface LinkedPlayer {
-  id: string;
-  player_id: string;
-  player: { id: string; name: string; jumper_number: number; teams: { name: string } | null } | null;
-}
-
 function TeamsPage() {
   const { user, accountType, clubs } = useAuth();
   const { tier, teamLimit, isParent, loading: subLoading } = useSubscription();
+  const navigate = useNavigate();
   const [teams, setTeams] = useState<Team[]>([]);
-  const [linkedPlayers, setLinkedPlayers] = useState<LinkedPlayer[]>([]);
   const [name, setName] = useState("");
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [colour, setColour] = useState("");
   const [loading, setLoading] = useState(true);
 
+  // Redirect parent accounts to the dedicated My Players route
+  useEffect(() => {
+    if (!subLoading && user && isParent) {
+      navigate({ to: "/my-players", replace: true });
+    }
+  }, [subLoading, user, isParent, navigate]);
+
   async function load() {
-    const [{ data, error }, { data: links }] = await Promise.all([
-      supabase
-        .from("teams")
-        .select("id,name,club_id,age_group,gender,colour")
-        .order("created_at"),
-      supabase
-        .from("player_parents")
-        .select("id,player_id,player:players(id,name,jumper_number,teams(name))")
-        .eq("user_id", user?.id ?? ""),
-    ]);
+    const { data, error } = await supabase
+      .from("teams")
+      .select("id,name,club_id,age_group,gender,colour")
+      .order("created_at");
     if (error) toast.error(error.message);
     else setTeams((data ?? []) as Team[]);
-    setLinkedPlayers((links ?? []) as any);
     setLoading(false);
   }
 
   useEffect(() => {
-    if (user) load();
-  }, [user]);
+    if (user && !isParent) load();
+  }, [user, isParent]);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
@@ -90,7 +84,7 @@ function TeamsPage() {
   const personalTeams = teams.filter((t) => !t.club_id);
   const clubTeams = teams.filter((t) => t.club_id);
 
-  if (subLoading || loading) {
+  if (subLoading || isParent || loading) {
     return (
       <AppShell title="Loading…">
         <p className="text-muted-foreground">Loading…</p>
@@ -99,44 +93,9 @@ function TeamsPage() {
   }
 
   return (
-    <AppShell title={isParent ? "My Players" : "My Teams"}>
-      {isParent ? (
-        <>
-          <Card className="mb-4 p-4">
-            <h2 className="mb-2 font-semibold">My players</h2>
-            <p className="text-xs text-muted-foreground">
-              Tap a player to view stats or record stats for a live match.
-            </p>
-          </Card>
-          {loading ? (
-            <p className="text-muted-foreground">Loading…</p>
-          ) : linkedPlayers.length === 0 ? (
-            <p className="text-muted-foreground">No players linked yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {linkedPlayers.map((lp) => lp.player && (
-                <Link key={lp.id} to="/players/$playerId" params={{ playerId: lp.player.id }}>
-                  <Card className="flex items-center justify-between p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
-                        {lp.player.jumper_number}
-                      </div>
-                      <div>
-                        <div className="font-medium">{lp.player.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {lp.player.teams?.name ?? "Team"}
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
-        </>
-      ) : (
-        <>
+    <AppShell title="My Teams">
+      <>
+
           {clubs.length > 0 && (
             <Card className="mb-4 p-4">
               <h2 className="mb-2 font-semibold">Clubs</h2>
@@ -218,8 +177,8 @@ function TeamsPage() {
             </>
           )}
         </>
-      )}
     </AppShell>
+
   );
 }
 
