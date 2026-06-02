@@ -37,8 +37,11 @@ interface TeamMeta {
 
 function TeamDetail() {
   const { teamId } = Route.useParams();
-  const { accountType } = useAuth();
+  const { accountType, clubs } = useAuth();
   const { tier, playerLimit } = useSubscription();
+  const isClubAdmin =
+    !!team?.club_id &&
+    !!clubs.find((c) => c.club_id === team.club_id && (c.isOwner || c.role === "admin"));
   const [team, setTeam] = useState<TeamMeta | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
