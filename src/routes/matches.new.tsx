@@ -97,6 +97,7 @@ function NewMatch() {
         team_id: teamId,
         opponent,
         venue,
+        played_at: new Date(playedAt).toISOString(),
         players_on_field: onField,
         players_on_bench: onBench,
         quarter_length_seconds: quarterMin * 60,
