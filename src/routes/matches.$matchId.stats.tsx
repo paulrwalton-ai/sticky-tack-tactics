@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { positionLabel } from "@/lib/positions";
 import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
+import { useSubscription } from "@/hooks/useSubscription";
+import { Lock } from "lucide-react";
 
 export const Route = createFileRoute("/matches/$matchId/stats")({
   component: StatsPortal,
