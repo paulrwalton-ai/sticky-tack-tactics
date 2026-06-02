@@ -90,6 +90,14 @@ function TeamsPage() {
   const personalTeams = teams.filter((t) => !t.club_id);
   const clubTeams = teams.filter((t) => t.club_id);
 
+  if (subLoading || loading) {
+    return (
+      <AppShell title="Loading…">
+        <p className="text-muted-foreground">Loading…</p>
+      </AppShell>
+    );
+  }
+
   return (
     <AppShell title={isParent ? "My Players" : "My Teams"}>
       {isParent ? (
