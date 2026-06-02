@@ -70,7 +70,20 @@ const PLANS: Array<{
 
 function BillingPage() {
   const { user } = useAuth();
-  const { tier, sub, cancelAtPeriodEnd, currentPeriodEnd, loading, reload } = useSubscription();
+  const {
+    tier,
+    sub,
+    cancelAtPeriodEnd,
+    currentPeriodEnd,
+    loading,
+    reload,
+    inExportGrace,
+    dataRetentionUntil,
+    scheduledDowngradeAt,
+    scheduledDowngradePriceId,
+    downgradeReminderDue,
+    pastDueGraceMs,
+  } = useSubscription();
   const { openCheckout, loading: checkoutLoading } = usePaddleCheckout();
   const [cycle, setCycle] = useState<Cycle>("monthly");
   const [portalLoading, setPortalLoading] = useState(false);
