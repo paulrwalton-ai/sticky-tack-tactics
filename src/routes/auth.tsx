@@ -35,6 +35,8 @@ function AuthPage() {
     mode: "individual" as Mode,
     clubCode: "",
     clubName: "",
+    clubPlayerCode: "",
+    playerCode: "",
   });
 
   async function onSignIn(e: React.FormEvent) {
@@ -51,11 +53,15 @@ function AuthPage() {
       return toast.error("Enter a club code");
     if (signUpForm.mode === "create" && !signUpForm.clubName.trim())
       return toast.error("Enter a club name");
+    if (signUpForm.mode === "parent" && (!signUpForm.clubPlayerCode.trim() || !signUpForm.playerCode.trim()))
+      return toast.error("Enter both club player code and player code");
     setBusy(true);
     const { error } = await signUp(signUpForm.email, signUpForm.password, signUpForm.displayName, {
       mode: signUpForm.mode,
       clubCode: signUpForm.clubCode,
       clubName: signUpForm.clubName,
+      clubPlayerCode: signUpForm.clubPlayerCode,
+      playerCode: signUpForm.playerCode,
     });
     setBusy(false);
     if (error) toast.error(error);
