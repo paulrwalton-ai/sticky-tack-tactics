@@ -84,7 +84,7 @@ function TeamsPage() {
   const personalTeams = teams.filter((t) => !t.club_id);
   const clubTeams = teams.filter((t) => t.club_id);
 
-  if (subLoading || loading) {
+  if (subLoading || isParent || loading) {
     return (
       <AppShell title="Loading…">
         <p className="text-muted-foreground">Loading…</p>
@@ -93,44 +93,9 @@ function TeamsPage() {
   }
 
   return (
-    <AppShell title={isParent ? "My Players" : "My Teams"}>
-      {isParent ? (
-        <>
-          <Card className="mb-4 p-4">
-            <h2 className="mb-2 font-semibold">My players</h2>
-            <p className="text-xs text-muted-foreground">
-              Tap a player to view stats or record stats for a live match.
-            </p>
-          </Card>
-          {loading ? (
-            <p className="text-muted-foreground">Loading…</p>
-          ) : linkedPlayers.length === 0 ? (
-            <p className="text-muted-foreground">No players linked yet.</p>
-          ) : (
-            <div className="space-y-2">
-              {linkedPlayers.map((lp) => lp.player && (
-                <Link key={lp.id} to="/players/$playerId" params={{ playerId: lp.player.id }}>
-                  <Card className="flex items-center justify-between p-4">
-                    <div className="flex items-center gap-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
-                        {lp.player.jumper_number}
-                      </div>
-                      <div>
-                        <div className="font-medium">{lp.player.name}</div>
-                        <div className="text-xs text-muted-foreground">
-                          {lp.player.teams?.name ?? "Team"}
-                        </div>
-                      </div>
-                    </div>
-                    <ChevronRight className="h-4 w-4 text-muted-foreground" />
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
-        </>
-      ) : (
-        <>
+    <AppShell title="My Teams">
+      <>
+
           {clubs.length > 0 && (
             <Card className="mb-4 p-4">
               <h2 className="mb-2 font-semibold">Clubs</h2>
