@@ -53,6 +53,8 @@ export type Database = {
           id: string
           name: string
           owner_id: string
+          parents_enabled: boolean
+          player_code: string | null
           status: Database["public"]["Enums"]["club_status"]
         }
         Insert: {
@@ -61,6 +63,8 @@ export type Database = {
           id?: string
           name: string
           owner_id: string
+          parents_enabled?: boolean
+          player_code?: string | null
           status?: Database["public"]["Enums"]["club_status"]
         }
         Update: {
@@ -69,6 +73,8 @@ export type Database = {
           id?: string
           name?: string
           owner_id?: string
+          parents_enabled?: boolean
+          player_code?: string | null
           status?: Database["public"]["Enums"]["club_status"]
         }
         Relationships: []
@@ -195,6 +201,60 @@ export type Database = {
           },
         ]
       }
+      parent_match_scores: {
+        Row: {
+          id: string
+          match_id: string
+          opp_score_behinds: number
+          opp_score_goals: number
+          team_score_behinds: number
+          team_score_goals: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          match_id: string
+          opp_score_behinds?: number
+          opp_score_goals?: number
+          team_score_behinds?: number
+          team_score_goals?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          match_id?: string
+          opp_score_behinds?: number
+          opp_score_goals?: number
+          team_score_behinds?: number
+          team_score_goals?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      player_parents: {
+        Row: {
+          created_at: string
+          id: string
+          player_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          player_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          player_id?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       players: {
         Row: {
           active: boolean
@@ -204,6 +264,8 @@ export type Database = {
           id: string
           jumper_number: number
           name: string
+          parents_enabled: boolean | null
+          player_code: string | null
           team_id: string
         }
         Insert: {
@@ -214,6 +276,8 @@ export type Database = {
           id?: string
           jumper_number: number
           name: string
+          parents_enabled?: boolean | null
+          player_code?: string | null
           team_id: string
         }
         Update: {
@@ -224,6 +288,8 @@ export type Database = {
           id?: string
           jumper_number?: number
           name?: string
+          parents_enabled?: boolean | null
+          player_code?: string | null
           team_id?: string
         }
         Relationships: [
@@ -331,6 +397,7 @@ export type Database = {
           match_id: string
           player_id: string
           quarter: number
+          source: string
           stat: Database["public"]["Enums"]["stat_type"]
         }
         Insert: {
@@ -341,6 +408,7 @@ export type Database = {
           match_id: string
           player_id: string
           quarter?: number
+          source?: string
           stat: Database["public"]["Enums"]["stat_type"]
         }
         Update: {
@@ -351,6 +419,7 @@ export type Database = {
           match_id?: string
           player_id?: string
           quarter?: number
+          source?: string
           stat?: Database["public"]["Enums"]["stat_type"]
         }
         Relationships: [
@@ -514,6 +583,7 @@ export type Database = {
         Args: { check_env?: string; user_uuid: string }
         Returns: string
       }
+      gen_short_code: { Args: { _len?: number }; Returns: string }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean
@@ -541,11 +611,17 @@ export type Database = {
         Args: { _club_id: string; _user_id: string }
         Returns: boolean
       }
+      is_parent_account: { Args: { _user_id: string }; Returns: boolean }
+      is_player_parent: {
+        Args: { _player_id: string; _user_id: string }
+        Returns: boolean
+      }
       is_team_member: {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
       }
       team_is_limited: { Args: { _team_id: string }; Returns: boolean }
+      user_parent_player_ids: { Args: { _user_id: string }; Returns: string[] }
     }
     Enums: {
       account_type: "individual" | "club"

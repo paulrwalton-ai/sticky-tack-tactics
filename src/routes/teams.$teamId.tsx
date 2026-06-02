@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Plus, Trash2, Calendar, FileDown } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { Plus, Trash2, Calendar, FileDown, Copy } from "lucide-react";
 import { toast } from "sonner";
 import { exportPlayerPdf } from "@/lib/pdf-export";
 
@@ -23,6 +24,8 @@ interface Player {
   active: boolean;
   date_of_birth: string | null;
   expires_at: string | null;
+  player_code: string | null;
+  parents_enabled: boolean | null;
 }
 interface TeamMeta {
   name: string;
@@ -34,7 +37,7 @@ interface TeamMeta {
 
 function TeamDetail() {
   const { teamId } = Route.useParams();
-  const { accountType } = useAuth();
+  const { accountType, clubs } = useAuth();
   const { tier, playerLimit } = useSubscription();
   const [team, setTeam] = useState<TeamMeta | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
@@ -44,6 +47,9 @@ function TeamDetail() {
 
   const isIndividual = team?.club_id === null;
   const atLimit = isIndividual && players.length >= playerLimit;
+  const isClubAdmin =
+    !!team?.club_id &&
+    !!clubs.find((c) => c.club_id === team.club_id && (c.isOwner || c.role === "admin"));
 
   async function load() {
     const [{ data: t }, { data: pl }] = await Promise.all([
@@ -54,7 +60,7 @@ function TeamDetail() {
         .single(),
       supabase
         .from("players")
-        .select("id,name,jumper_number,active,date_of_birth,expires_at")
+        .select("id,name,jumper_number,active,date_of_birth,expires_at,player_code,parents_enabled")
         .eq("team_id", teamId)
         .order("jumper_number"),
     ]);
@@ -91,6 +97,20 @@ function TeamDetail() {
     const { error } = await supabase.from("players").delete().eq("id", id);
     if (error) return toast.error(error.message);
     load();
+  }
+
+  async function togglePlayerParents(p: Player, checked: boolean) {
+    const { error } = await supabase
+      .from("players")
+      .update({ parents_enabled: checked })
+      .eq("id", p.id);
+    if (error) return toast.error(error.message);
+    setPlayers((prev) => prev.map((x) => (x.id === p.id ? { ...x, parents_enabled: checked } : x)));
+  }
+
+  function copyPlayerCode(code: string) {
+    navigator.clipboard.writeText(code);
+    toast.success("Player code copied");
   }
 
   function daysUntil(iso: string | null) {
@@ -170,17 +190,39 @@ function TeamDetail() {
           {players.map((p) => {
             const days = daysUntil(p.expires_at);
             return (
-              <Card key={p.id} className="flex items-center gap-3 p-3">
+              <Card key={p.id} className="flex flex-wrap items-center gap-3 p-3">
                 <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary text-primary-foreground font-bold">
                   {p.jumper_number}
                 </div>
-                <div className="flex-1">
+                <div className="flex-1 min-w-[140px]">
                   <div className="font-medium">{p.name}</div>
-                  <div className="flex gap-2 text-xs text-muted-foreground">
+                  <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                     {p.date_of_birth && <span>DOB {p.date_of_birth}</span>}
                     {days !== null && <span>Expires in {days}d</span>}
+                    {isClubAdmin && p.player_code && (
+                      <span className="font-mono">code: {p.player_code}</span>
+                    )}
                   </div>
                 </div>
+                {isClubAdmin && p.player_code && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    title="Copy player code"
+                    onClick={() => copyPlayerCode(p.player_code!)}
+                  >
+                    <Copy className="h-4 w-4" />
+                  </Button>
+                )}
+                {isClubAdmin && (
+                  <label className="flex items-center gap-2 text-xs">
+                    <span className="text-muted-foreground">Parents</span>
+                    <Switch
+                      checked={p.parents_enabled !== false}
+                      onCheckedChange={(c) => togglePlayerParents(p, c)}
+                    />
+                  </label>
+                )}
                 {accountType === "individual" && (
                   <Button
                     variant="ghost"

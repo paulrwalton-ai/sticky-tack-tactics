@@ -98,7 +98,7 @@ function LiveMatch() {
         .from("match_players")
         .select("id,player_id,location,position_key,time_on_seconds,on_field_since,player:players(id,name,jumper_number)")
         .eq("match_id", matchId),
-      supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId),
+      supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId).eq("source", "club"),
     ]);
     if (matchError) {
       setLoadError(matchError.message);

@@ -14,6 +14,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { Copy, Trash2, ChevronRight, Plus } from "lucide-react";
 import { toast } from "sonner";
 
@@ -27,6 +28,8 @@ interface Club {
   id: string;
   name: string;
   code: string;
+  player_code: string | null;
+  parents_enabled: boolean;
   owner_id: string;
 }
 interface Member {
@@ -59,7 +62,7 @@ function ClubPage() {
 
   async function load() {
     const [{ data: c }, { data: m }, { data: t }] = await Promise.all([
-      supabase.from("clubs").select("id,name,code,owner_id").eq("id", clubId).maybeSingle(),
+      supabase.from("clubs").select("id,name,code,player_code,parents_enabled,owner_id").eq("id", clubId).maybeSingle(),
       supabase
         .from("club_members")
         .select("id,user_id,role,profile:profiles(display_name)")
@@ -118,10 +121,19 @@ function ClubPage() {
     load();
   }
 
-  function copyCode() {
+  function copyCode(code: string, label: string) {
+    navigator.clipboard.writeText(code);
+    toast.success(`${label} copied`);
+  }
+
+  async function toggleParents(checked: boolean) {
     if (!club) return;
-    navigator.clipboard.writeText(club.code);
-    toast.success("Code copied");
+    const { error } = await supabase
+      .from("clubs")
+      .update({ parents_enabled: checked })
+      .eq("id", club.id);
+    if (error) return toast.error(error.message);
+    setClub({ ...club, parents_enabled: checked });
   }
 
   if (!club) {
@@ -141,14 +153,40 @@ function ClubPage() {
 
   return (
     <AppShell title={club.name}>
-      <Card className="mb-4 flex items-center justify-between p-4">
-        <div>
-          <div className="text-xs uppercase text-muted-foreground">Join code</div>
-          <div className="font-mono text-2xl font-bold">{club.code}</div>
+      <Card className="mb-4 space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Staff join code</div>
+            <div className="font-mono text-2xl font-bold">{club.code}</div>
+            <p className="text-xs text-muted-foreground">For coaches, managers and admins.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => copyCode(club.code, "Staff code")}>
+            <Copy className="mr-1 h-4 w-4" /> Copy
+          </Button>
         </div>
-        <Button variant="outline" size="sm" onClick={copyCode}>
-          <Copy className="mr-1 h-4 w-4" /> Copy
-        </Button>
+        <div className="flex items-center justify-between border-t pt-3">
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Player code</div>
+            <div className="font-mono text-2xl font-bold">{club.player_code ?? "—"}</div>
+            <p className="text-xs text-muted-foreground">Give this to parents along with each player's own code.</p>
+          </div>
+          {club.player_code && (
+            <Button variant="outline" size="sm" onClick={() => copyCode(club.player_code!, "Player code")}>
+              <Copy className="mr-1 h-4 w-4" /> Copy
+            </Button>
+          )}
+        </div>
+        {isAdmin && (
+          <div className="flex items-center justify-between border-t pt-3">
+            <div>
+              <div className="text-sm font-medium">Allow parent stat entry</div>
+              <p className="text-xs text-muted-foreground">
+                When off, individuals linked to this club's players can't record stats.
+              </p>
+            </div>
+            <Switch checked={club.parents_enabled} onCheckedChange={toggleParents} />
+          </div>
+        )}
       </Card>
 
       <Card className="mb-4 p-4">

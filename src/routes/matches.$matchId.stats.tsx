@@ -46,7 +46,7 @@ function StatsPortal() {
         .from("match_players")
         .select("id,player_id,location,position_key,player:players(name,jumper_number)")
         .eq("match_id", matchId),
-      supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId),
+      supabase.from("stat_events").select("player_id,stat,delta").eq("match_id", matchId).eq("source", "club"),
     ]);
     setMatch(m);
     setRows(((mp as any) ?? []).sort((a: Row, b: Row) => a.player.jumper_number - b.player.jumper_number));

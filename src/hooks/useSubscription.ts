@@ -3,7 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getPaddleEnvironment } from "@/lib/paddle";
 import { useAuth } from "@/lib/auth";
 
-export type Tier = "starter" | "pro" | "club";
+export type Tier = "starter" | "pro" | "club" | "parent";
 
 interface SubRow {
   product_id: string;
@@ -15,7 +15,6 @@ interface SubRow {
 
 function deriveTier(row: SubRow | null): Tier {
   if (!row) return "starter";
-  // Past-due immediately downgrades to starter (per product decision).
   const active =
     (["active", "trialing"].includes(row.status) &&
       (!row.current_period_end || new Date(row.current_period_end) > new Date())) ||
@@ -31,24 +30,33 @@ function deriveTier(row: SubRow | null): Tier {
 export function useSubscription() {
   const { user } = useAuth();
   const [sub, setSub] = useState<SubRow | null>(null);
+  const [parentLinks, setParentLinks] = useState(0);
   const [loading, setLoading] = useState(true);
   const env = getPaddleEnvironment();
 
   async function load() {
     if (!user) {
       setSub(null);
+      setParentLinks(0);
       setLoading(false);
       return;
     }
-    const { data } = await supabase
-      .from("subscriptions")
-      .select("product_id,price_id,status,current_period_end,cancel_at_period_end")
-      .eq("user_id", user.id)
-      .eq("environment", env)
-      .order("created_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-    setSub((data as SubRow | null) ?? null);
+    const [{ data: s }, { count }] = await Promise.all([
+      supabase
+        .from("subscriptions")
+        .select("product_id,price_id,status,current_period_end,cancel_at_period_end")
+        .eq("user_id", user.id)
+        .eq("environment", env)
+        .order("created_at", { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+      supabase
+        .from("player_parents")
+        .select("id", { count: "exact", head: true })
+        .eq("user_id", user.id),
+    ]);
+    setSub((s as SubRow | null) ?? null);
+    setParentLinks(count ?? 0);
     setLoading(false);
   }
 
@@ -62,6 +70,11 @@ export function useSubscription() {
         { event: "*", schema: "public", table: "subscriptions", filter: `user_id=eq.${user.id}` },
         () => load(),
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "player_parents", filter: `user_id=eq.${user.id}` },
+        () => load(),
+      )
       .subscribe();
     return () => {
       supabase.removeChannel(channel);
@@ -69,14 +82,19 @@ export function useSubscription() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user?.id]);
 
-  const tier = deriveTier(sub);
+  const isParent = parentLinks > 0;
+  const tier: Tier = isParent ? "parent" : deriveTier(sub);
   return {
     loading,
     tier,
     sub,
-    playerLimit: tier === "club" ? Infinity : tier === "pro" ? 24 : 2,
-    teamLimit: tier === "club" ? Infinity : tier === "pro" ? 1 : 2,
-    canTeamScore: tier !== "starter",
+    isParent,
+    parentLinkCount: parentLinks,
+    playerLimit:
+      tier === "club" ? Infinity : tier === "pro" ? 24 : tier === "parent" ? 3 : 2,
+    teamLimit:
+      tier === "club" ? Infinity : tier === "pro" ? 1 : tier === "parent" ? 0 : 2,
+    canTeamScore: tier === "pro" || tier === "club",
     cancelAtPeriodEnd: sub?.cancel_at_period_end ?? false,
     currentPeriodEnd: sub?.current_period_end ?? null,
     reload: load,
