@@ -199,12 +199,12 @@ function TeamDetail() {
                   <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
                     {p.date_of_birth && <span>DOB {p.date_of_birth}</span>}
                     {days !== null && <span>Expires in {days}d</span>}
-                    {isClubAdmin && p.player_code && (
+                    {p.player_code && (
                       <span className="font-mono">code: {p.player_code}</span>
                     )}
                   </div>
                 </div>
-                {isClubAdmin && p.player_code && (
+                {p.player_code && (
                   <Button
                     variant="ghost"
                     size="icon"
