@@ -81,13 +81,12 @@ function AuthPage() {
   async function onForgotPassword() {
     if (!signInForm.email) return toast.error("Enter your email above first");
     setBusy(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(signInForm.email);
+    const { error } = await supabase.auth.resetPasswordForEmail(signInForm.email, {
+      redirectTo: `${window.location.origin}/reset-password`,
+    });
     setBusy(false);
     if (error) toast.error(error.message);
-    else {
-      toast.success("Reset code sent. Check your email.");
-      navigate({ to: "/reset-password", search: { email: signInForm.email } });
-    }
+    else toast.success("Password reset email sent. Check your inbox.");
   }
 
   return (
