@@ -153,14 +153,40 @@ function ClubPage() {
 
   return (
     <AppShell title={club.name}>
-      <Card className="mb-4 flex items-center justify-between p-4">
-        <div>
-          <div className="text-xs uppercase text-muted-foreground">Join code</div>
-          <div className="font-mono text-2xl font-bold">{club.code}</div>
+      <Card className="mb-4 space-y-3 p-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Staff join code</div>
+            <div className="font-mono text-2xl font-bold">{club.code}</div>
+            <p className="text-xs text-muted-foreground">For coaches, managers and admins.</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={() => copyCode(club.code, "Staff code")}>
+            <Copy className="mr-1 h-4 w-4" /> Copy
+          </Button>
         </div>
-        <Button variant="outline" size="sm" onClick={copyCode}>
-          <Copy className="mr-1 h-4 w-4" /> Copy
-        </Button>
+        <div className="flex items-center justify-between border-t pt-3">
+          <div>
+            <div className="text-xs uppercase text-muted-foreground">Player code</div>
+            <div className="font-mono text-2xl font-bold">{club.player_code ?? "—"}</div>
+            <p className="text-xs text-muted-foreground">Give this to parents along with each player's own code.</p>
+          </div>
+          {club.player_code && (
+            <Button variant="outline" size="sm" onClick={() => copyCode(club.player_code!, "Player code")}>
+              <Copy className="mr-1 h-4 w-4" /> Copy
+            </Button>
+          )}
+        </div>
+        {isAdmin && (
+          <div className="flex items-center justify-between border-t pt-3">
+            <div>
+              <div className="text-sm font-medium">Allow parent stat entry</div>
+              <p className="text-xs text-muted-foreground">
+                When off, individuals linked to this club's players can't record stats.
+              </p>
+            </div>
+            <Switch checked={club.parents_enabled} onCheckedChange={toggleParents} />
+          </div>
+        )}
       </Card>
 
       <Card className="mb-4 p-4">
