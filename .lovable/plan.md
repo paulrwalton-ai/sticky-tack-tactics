@@ -1,29 +1,47 @@
-## Problem
+## 1. Player codes are missing
 
-Clicking the "reset password" link in the email currently signs the user straight into the app. That happens because `resetPasswordForEmail` is called without a `redirectTo`, so the Supabase recovery link redirects to the Site URL (`/`), and `detectSessionInUrl` establishes a normal session — no password is ever changed.
+Right now `src/routes/teams.$teamId.tsx` only shows `player_code` when the viewer is a **club admin** (`isClubAdmin` check on lines 202 and 207). Personal-team owners, coaches, and team managers all see nothing, which is why codes look missing.
 
-The existing `/reset-password` page expects a 6-digit code typed in by the user, which doesn't match the link-based email Supabase actually sends.
+**Fix:** display the player code (and the copy button) to anyone who can already see the team — i.e. drop the `isClubAdmin` gate on those two blocks. RLS already restricts who can read the player row, so visibility = "can access this team".
 
-## Fix
+The `parents_enabled` switch (line 217) stays admin-only, since that's a club-policy toggle.
 
-1. **`src/routes/auth.tsx` — forgot-password handler**
-   - Pass `redirectTo: \`${window.location.origin}/reset-password\`` to `supabase.auth.resetPasswordForEmail(email, { ... })`.
-   - After sending, show a toast telling the user to check their email; stop navigating to `/reset-password` with an `email` query (no code entry needed).
+## 2. Team-creation limits
 
-2. **`src/routes/reset-password.tsx` — rewrite as a recovery-session page**
-   - Drop `email` / `code` / `verifyOtp` flow.
-   - On mount, subscribe to `supabase.auth.onAuthStateChange`. Treat the page as "ready to reset" when either:
-     - the event is `PASSWORD_RECOVERY`, or
-     - a session already exists when the page loads via the recovery link (Supabase's `detectSessionInUrl` resolves the hash before the listener fires).
-   - Render a single form with a "New password" + "Confirm password" input.
-   - On submit: `supabase.auth.updateUser({ password })` → on success show toast → `supabase.auth.signOut()` → `navigate({ to: "/auth" })`.
-   - If the user opens `/reset-password` directly without a recovery session, show a short message + link back to `/auth` to request a new reset email.
-   - Keep the route public (no `_authenticated` move).
+Today `enforce_individual_team_limit` only counts personal (club_id IS NULL) teams against the owner's billing tier. Club teams have **no per-user cap**, and coaches/team_managers have no defined personal-team allowance separate from the billing tier.
 
-3. **`src/lib/auth.tsx` — don't auto-route recovery sessions into the app**
-   - In the `onAuthStateChange` callback, if the event is `PASSWORD_RECOVERY`, skip `loadAll` and any default post-sign-in side-effects so the user stays on `/reset-password`. (No other consumers redirect on sign-in today, so no further changes are needed.)
+New rules:
+
+| Role | Personal teams (`club_id IS NULL`) | Club teams (per club) |
+|---|---|---|
+| Coach (club_members.role = `coach`) | 1 | 1 |
+| Team manager (club_members.role = `team_manager`) | 1 | 1 |
+| Club admin (club owner or `role = admin`) | (unchanged — follows tier) | up to 20 in that club |
+| Individual (no club membership) | unchanged — follows tier | n/a |
+
+### Database changes (single migration)
+
+1. **Rewrite `enforce_individual_team_limit`** so that for a personal team insert it:
+   - If the owner is a coach/team_manager in any club AND has no paid tier → allow up to **1** personal team.
+   - Otherwise fall back to the existing tier-based limit (`starter=2`, `pro=1`, `club=∞`).
+
+2. **New trigger `enforce_club_team_limit`** on `teams` BEFORE INSERT, runs when `NEW.club_id IS NOT NULL`:
+   - Count existing teams in that club owned by `NEW.owner_id`.
+   - If the owner is club admin or club owner → cap at **20** teams in the club total (count all teams in the club, not just theirs).
+   - Else (coach/team_manager) → cap at **1** team in that club owned by them.
+   - Raise a clear error message on violation.
+
+3. Helper: reuse `is_club_admin(_club_id, _user_id)` and `has_club_role(_club_id, _user_id, _role)` already present.
+
+### Frontend changes
+
+- `src/routes/teams.index.tsx`: keep the "New personal team" form visible when the user is a coach/team_manager with 0 personal teams (currently the gate uses `teamLimit` from the tier, which gives 2 to starter — already permissive enough, so no change needed unless we tighten coaches to exactly 1). I will:
+  - Trust the DB trigger as the source of truth.
+  - Update the limit copy so when a coach/team_manager hits 1 personal team they see "Coaches and team managers can have 1 personal team" instead of the generic upgrade pitch.
+
+- `src/routes/clubs.$clubId.tsx`: surface the same error from the trigger via the existing toast — no logic change, but add a small helper label under the "New team" form: "Coaches and team managers can create 1 team per club. Admins can create up to 20."
 
 ## Out of scope
 
-- No email template edits — the default Supabase recovery email already uses `{{ .ConfirmationURL }}`, which now correctly points at `/reset-password`.
-- No changes to billing, teams, or other routes.
+- No changes to player limits, billing logic, or RLS read policies.
+- No data migration — limits apply to **new** inserts; existing over-limit data is left alone.
