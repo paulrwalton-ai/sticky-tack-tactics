@@ -28,6 +28,8 @@ interface Club {
   id: string;
   name: string;
   code: string;
+  player_code: string | null;
+  parents_enabled: boolean;
   owner_id: string;
 }
 interface Member {
