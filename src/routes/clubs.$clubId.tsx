@@ -59,6 +59,9 @@ function ClubPage() {
 
   const myMembership = clubs.find((c) => c.club_id === clubId);
   const isAdmin = !!myMembership && (myMembership.isOwner || myMembership.role === "admin");
+  const canCreateTeam =
+    !!myMembership &&
+    (isAdmin || myMembership.role === "coach" || myMembership.role === "team_manager");
 
   async function load() {
     const [{ data: c }, { data: m }, { data: t }] = await Promise.all([
