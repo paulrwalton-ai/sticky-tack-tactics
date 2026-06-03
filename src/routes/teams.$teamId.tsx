@@ -38,7 +38,9 @@ interface TeamMeta {
 function TeamDetail() {
   const { teamId } = Route.useParams();
   const { accountType, clubs } = useAuth();
-  const { tier, playerLimit } = useSubscription();
+  const { tier, playerLimit, isActive, inExportGrace } = useSubscription();
+  const canExport = (tier === "pro" || tier === "club" || isActive || inExportGrace);
+
   const [team, setTeam] = useState<TeamMeta | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
