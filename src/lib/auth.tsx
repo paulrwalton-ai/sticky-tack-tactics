@@ -217,7 +217,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin: roles.includes("admin"),
         isCoach: roles.includes("coach") || roles.includes("admin"),
         accountType,
+        onboarded,
         clubs,
+
         reloadProfile,
         signIn,
         signUp,
