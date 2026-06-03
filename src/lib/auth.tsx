@@ -123,7 +123,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp: AuthCtx["signUp"] = async (email, password, displayName, opts) => {
-    const mode = opts?.mode ?? "individual";
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -136,72 +135,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const uid = data.user?.id;
     if (!uid) return { error: null };
 
-    // Wait briefly for handle_new_user trigger to create profile row
+    // Wait briefly for handle_new_user trigger to create the profile row.
     await new Promise((r) => setTimeout(r, 400));
 
-    if (mode === "join" && opts?.clubCode) {
-      const code = opts.clubCode.trim().toUpperCase();
-      const { data: club, error: clubErr } = await supabase
-        .from("clubs")
-        .select("id")
-        .eq("code", code)
-        .maybeSingle();
-      if (clubErr || !club) return { error: "Invalid club code" };
-      const { error: memErr } = await supabase
-        .from("club_members")
-        .insert({ club_id: club.id, user_id: uid, role: "member" });
-      if (memErr) return { error: memErr.message };
-      await supabase
-        .from("profiles")
-        .update({ account_type: "club", club_id: club.id })
-        .eq("id", uid);
-    } else if (mode === "create" && opts?.clubName) {
-      // Generate unique-ish code
-      let code = randomCode();
-      for (let i = 0; i < 5; i++) {
-        const { data: exists } = await supabase.from("clubs").select("id").eq("code", code).maybeSingle();
-        if (!exists) break;
-        code = randomCode();
-      }
-      const { data: club, error: clubErr } = await supabase
-        .from("clubs")
-        .insert({ name: opts.clubName.trim(), code, owner_id: uid })
-        .select("id")
-        .single();
-      if (clubErr || !club) return { error: clubErr?.message ?? "Could not create club" };
-      await supabase
-        .from("club_members")
-        .insert({ club_id: club.id, user_id: uid, role: "admin" });
-      await supabase
-        .from("profiles")
-        .update({ account_type: "club", club_id: club.id })
-        .eq("id", uid);
-    } else if (mode === "parent" && opts?.clubPlayerCode && opts?.playerCode) {
-      const clubPlayerCode = opts.clubPlayerCode.trim().toUpperCase();
-      const playerCode = opts.playerCode.trim().toUpperCase();
-      const { data: club } = await supabase
-        .from("clubs")
-        .select("id")
-        .eq("player_code", clubPlayerCode)
-        .maybeSingle();
-      if (!club) return { error: "Invalid club player code" };
-      const { data: player } = await supabase
-        .from("players")
-        .select("id, team_id, teams!inner(club_id)")
-        .eq("player_code", playerCode)
-        .maybeSingle();
-      if (!player || (player as any).teams?.club_id !== club.id) {
-        return { error: "Player code does not match this club" };
-      }
-      const { error: linkErr } = await supabase
-        .from("player_parents")
-        .insert({ player_id: (player as any).id, user_id: uid });
-      if (linkErr) return { error: linkErr.message };
-    }
-    // Refresh local state if we already have a session
+    const result = await applyOnboarding(uid, {
+      mode: opts?.mode ?? "individual",
+      clubCode: opts?.clubCode,
+      clubName: opts?.clubName,
+      clubPlayerCode: opts?.clubPlayerCode,
+      playerCode: opts?.playerCode,
+    });
+    if (result.error) return result;
+
     if (data.session) await loadAll(uid);
     return { error: null };
   };
+
+
 
   const signOut = async () => {
     await supabase.auth.signOut();
