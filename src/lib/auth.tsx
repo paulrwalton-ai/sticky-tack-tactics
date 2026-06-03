@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { applyOnboarding } from "@/lib/onboarding";
+
 
 type Role = "admin" | "coach" | "manager";
 type ClubRole = "admin" | "coach" | "team_manager" | "member";
@@ -21,6 +23,7 @@ interface AuthCtx {
   isAdmin: boolean;
   isCoach: boolean;
   accountType: AccountType;
+  onboarded: boolean;
   clubs: ClubMembership[];
   reloadProfile: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -39,20 +42,17 @@ interface AuthCtx {
   signOut: () => Promise<void>;
 }
 
+
 const Ctx = createContext<AuthCtx | null>(null);
 
-function randomCode(len = 6) {
-  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
-  let out = "";
-  for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
-  return out;
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [accountType, setAccountType] = useState<AccountType>("individual");
+  const [onboarded, setOnboarded] = useState<boolean>(true);
+
   const [clubs, setClubs] = useState<ClubMembership[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -80,7 +80,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loadAll(uid: string) {
     const [{ data: r }, { data: prof }, { data: mems }, { data: owned }] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", uid),
-      supabase.from("profiles").select("account_type").eq("id", uid).maybeSingle(),
+      supabase.from("profiles").select("account_type,onboarded").eq("id", uid).maybeSingle(),
       supabase
         .from("club_members")
         .select("club_id,role,clubs(name,owner_id)")
@@ -89,6 +89,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ]);
     setRoles((r ?? []).map((x) => x.role as Role));
     setAccountType(((prof as any)?.account_type as AccountType) ?? "individual");
+    setOnboarded(((prof as any)?.onboarded as boolean) ?? true);
+
     const map = new Map<string, ClubMembership>();
     for (const m of (mems ?? []) as any[]) {
       map.set(m.club_id, {
@@ -115,7 +117,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signUp: AuthCtx["signUp"] = async (email, password, displayName, opts) => {
-    const mode = opts?.mode ?? "individual";
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -128,72 +129,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const uid = data.user?.id;
     if (!uid) return { error: null };
 
-    // Wait briefly for handle_new_user trigger to create profile row
+    // Wait briefly for handle_new_user trigger to create the profile row.
     await new Promise((r) => setTimeout(r, 400));
 
-    if (mode === "join" && opts?.clubCode) {
-      const code = opts.clubCode.trim().toUpperCase();
-      const { data: club, error: clubErr } = await supabase
-        .from("clubs")
-        .select("id")
-        .eq("code", code)
-        .maybeSingle();
-      if (clubErr || !club) return { error: "Invalid club code" };
-      const { error: memErr } = await supabase
-        .from("club_members")
-        .insert({ club_id: club.id, user_id: uid, role: "member" });
-      if (memErr) return { error: memErr.message };
-      await supabase
-        .from("profiles")
-        .update({ account_type: "club", club_id: club.id })
-        .eq("id", uid);
-    } else if (mode === "create" && opts?.clubName) {
-      // Generate unique-ish code
-      let code = randomCode();
-      for (let i = 0; i < 5; i++) {
-        const { data: exists } = await supabase.from("clubs").select("id").eq("code", code).maybeSingle();
-        if (!exists) break;
-        code = randomCode();
-      }
-      const { data: club, error: clubErr } = await supabase
-        .from("clubs")
-        .insert({ name: opts.clubName.trim(), code, owner_id: uid })
-        .select("id")
-        .single();
-      if (clubErr || !club) return { error: clubErr?.message ?? "Could not create club" };
-      await supabase
-        .from("club_members")
-        .insert({ club_id: club.id, user_id: uid, role: "admin" });
-      await supabase
-        .from("profiles")
-        .update({ account_type: "club", club_id: club.id })
-        .eq("id", uid);
-    } else if (mode === "parent" && opts?.clubPlayerCode && opts?.playerCode) {
-      const clubPlayerCode = opts.clubPlayerCode.trim().toUpperCase();
-      const playerCode = opts.playerCode.trim().toUpperCase();
-      const { data: club } = await supabase
-        .from("clubs")
-        .select("id")
-        .eq("player_code", clubPlayerCode)
-        .maybeSingle();
-      if (!club) return { error: "Invalid club player code" };
-      const { data: player } = await supabase
-        .from("players")
-        .select("id, team_id, teams!inner(club_id)")
-        .eq("player_code", playerCode)
-        .maybeSingle();
-      if (!player || (player as any).teams?.club_id !== club.id) {
-        return { error: "Player code does not match this club" };
-      }
-      const { error: linkErr } = await supabase
-        .from("player_parents")
-        .insert({ player_id: (player as any).id, user_id: uid });
-      if (linkErr) return { error: linkErr.message };
-    }
-    // Refresh local state if we already have a session
+    const result = await applyOnboarding(uid, {
+      mode: opts?.mode ?? "individual",
+      clubCode: opts?.clubCode,
+      clubName: opts?.clubName,
+      clubPlayerCode: opts?.clubPlayerCode,
+      playerCode: opts?.playerCode,
+    });
+    if (result.error) return result;
+
     if (data.session) await loadAll(uid);
     return { error: null };
   };
+
+
 
   const signOut = async () => {
     await supabase.auth.signOut();
@@ -209,7 +161,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin: roles.includes("admin"),
         isCoach: roles.includes("coach") || roles.includes("admin"),
         accountType,
+        onboarded,
         clubs,
+
         reloadProfile,
         signIn,
         signUp,

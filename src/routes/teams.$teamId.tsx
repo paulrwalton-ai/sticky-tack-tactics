@@ -38,7 +38,10 @@ interface TeamMeta {
 function TeamDetail() {
   const { teamId } = Route.useParams();
   const { accountType, clubs } = useAuth();
-  const { tier, playerLimit } = useSubscription();
+  const { tier, playerLimit, inExportGrace } = useSubscription();
+  const canExport = tier === "pro" || tier === "club" || inExportGrace;
+
+
   const [team, setTeam] = useState<TeamMeta | null>(null);
   const [players, setPlayers] = useState<Player[]>([]);
   const [name, setName] = useState("");
@@ -223,7 +226,7 @@ function TeamDetail() {
                     />
                   </label>
                 )}
-                {accountType === "individual" && (
+                {accountType === "individual" && canExport && (
                   <Button
                     variant="ghost"
                     size="icon"
@@ -241,6 +244,7 @@ function TeamDetail() {
                     <FileDown className="h-4 w-4" />
                   </Button>
                 )}
+
                 <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
                   <Trash2 className="h-4 w-4 text-destructive" />
                 </Button>

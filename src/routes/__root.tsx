@@ -1,10 +1,11 @@
-import { Outlet, createRootRoute, HeadContent, Scripts, Link } from "@tanstack/react-router";
+import { Outlet, createRootRoute, HeadContent, Scripts, Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { useState } from "react";
-import { AuthProvider } from "@/lib/auth";
+import { useEffect, useState } from "react";
+import { AuthProvider, useAuth } from "@/lib/auth";
 import { Toaster } from "@/components/ui/sonner";
 
 import appCss from "../styles.css?url";
+
 
 function NotFoundComponent() {
   return (
@@ -67,9 +68,29 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <AuthProvider>
+        <OnboardingGate />
         <Outlet />
         <Toaster />
       </AuthProvider>
     </QueryClientProvider>
   );
 }
+
+// Redirect signed-in users who haven't finished onboarding (e.g. brand-new
+// Google sign-ups) to the onboarding screen, except when they're already on
+// auth-related routes.
+function OnboardingGate() {
+  const { user, loading, onboarded } = useAuth();
+  const navigate = useNavigate();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+
+  useEffect(() => {
+    if (loading || !user || onboarded) return;
+    const allow = ["/onboarding", "/auth", "/reset-password"];
+    if (allow.some((p) => pathname.startsWith(p))) return;
+    navigate({ to: "/onboarding" });
+  }, [user, loading, onboarded, pathname, navigate]);
+
+  return null;
+}
+
