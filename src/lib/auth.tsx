@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { applyOnboarding } from "@/lib/onboarding";
+
 
 type Role = "admin" | "coach" | "manager";
 type ClubRole = "admin" | "coach" | "team_manager" | "member";
