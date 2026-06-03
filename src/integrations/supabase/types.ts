@@ -56,6 +56,7 @@ export type Database = {
           parents_enabled: boolean
           player_code: string | null
           status: Database["public"]["Enums"]["club_status"]
+          status_override: boolean
         }
         Insert: {
           code: string
@@ -66,6 +67,7 @@ export type Database = {
           parents_enabled?: boolean
           player_code?: string | null
           status?: Database["public"]["Enums"]["club_status"]
+          status_override?: boolean
         }
         Update: {
           code?: string
@@ -76,6 +78,7 @@ export type Database = {
           parents_enabled?: boolean
           player_code?: string | null
           status?: Database["public"]["Enums"]["club_status"]
+          status_override?: boolean
         }
         Relationships: []
       }
@@ -309,6 +312,7 @@ export type Database = {
           created_at: string
           display_name: string | null
           id: string
+          onboarded: boolean
         }
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
@@ -316,6 +320,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id: string
+          onboarded?: boolean
         }
         Update: {
           account_type?: Database["public"]["Enums"]["account_type"]
@@ -323,6 +328,7 @@ export type Database = {
           created_at?: string
           display_name?: string | null
           id?: string
+          onboarded?: boolean
         }
         Relationships: [
           {
@@ -638,6 +644,10 @@ export type Database = {
       is_team_member: {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
+      }
+      sync_club_status_for_owner: {
+        Args: { _env: string; _owner: string }
+        Returns: undefined
       }
       team_is_limited: { Args: { _team_id: string }; Returns: boolean }
       user_parent_player_ids: { Args: { _user_id: string }; Returns: string[] }
