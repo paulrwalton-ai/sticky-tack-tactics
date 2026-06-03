@@ -57,6 +57,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [roles, setRoles] = useState<Role[]>([]);
   const [accountType, setAccountType] = useState<AccountType>("individual");
+  const [onboarded, setOnboarded] = useState<boolean>(true);
+
   const [clubs, setClubs] = useState<ClubMembership[]>([]);
   const [loading, setLoading] = useState(true);
 
