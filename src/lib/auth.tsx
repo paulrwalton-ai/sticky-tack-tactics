@@ -23,6 +23,7 @@ interface AuthCtx {
   isAdmin: boolean;
   isCoach: boolean;
   accountType: AccountType;
+  onboarded: boolean;
   clubs: ClubMembership[];
   reloadProfile: () => Promise<void>;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
@@ -40,6 +41,7 @@ interface AuthCtx {
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
+
 
 const Ctx = createContext<AuthCtx | null>(null);
 
