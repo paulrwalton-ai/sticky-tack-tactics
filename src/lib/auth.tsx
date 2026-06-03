@@ -86,7 +86,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   async function loadAll(uid: string) {
     const [{ data: r }, { data: prof }, { data: mems }, { data: owned }] = await Promise.all([
       supabase.from("user_roles").select("role").eq("user_id", uid),
-      supabase.from("profiles").select("account_type").eq("id", uid).maybeSingle(),
+      supabase.from("profiles").select("account_type,onboarded").eq("id", uid).maybeSingle(),
       supabase
         .from("club_members")
         .select("club_id,role,clubs(name,owner_id)")
@@ -95,6 +95,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     ]);
     setRoles((r ?? []).map((x) => x.role as Role));
     setAccountType(((prof as any)?.account_type as AccountType) ?? "individual");
+    setOnboarded(((prof as any)?.onboarded as boolean) ?? true);
+
     const map = new Map<string, ClubMembership>();
     for (const m of (mems ?? []) as any[]) {
       map.set(m.club_id, {
