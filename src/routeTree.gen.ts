@@ -9,8 +9,12 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as TermsRouteImport } from './routes/terms'
 import { Route as SuperAdminRouteImport } from './routes/super-admin'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as RefundRouteImport } from './routes/refund'
+import { Route as PrivacyRouteImport } from './routes/privacy'
+import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as MyPlayersRouteImport } from './routes/my-players'
 import { Route as BillingRouteImport } from './routes/billing'
@@ -29,6 +33,11 @@ import { Route as MatchesMatchIdStatsRouteImport } from './routes/matches.$match
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin.users'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
 
+const TermsRoute = TermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SuperAdminRoute = SuperAdminRouteImport.update({
   id: '/super-admin',
   path: '/super-admin',
@@ -37,6 +46,21 @@ const SuperAdminRoute = SuperAdminRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RefundRoute = RefundRouteImport.update({
+  id: '/refund',
+  path: '/refund',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacyRoute = PrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PricingRoute = PricingRouteImport.update({
+  id: '/pricing',
+  path: '/pricing',
   getParentRoute: () => rootRouteImport,
 } as any)
 const OnboardingRoute = OnboardingRouteImport.update({
@@ -133,8 +157,12 @@ export interface FileRoutesByFullPath {
   '/billing': typeof BillingRoute
   '/my-players': typeof MyPlayersRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/super-admin': typeof SuperAdminRoute
+  '/terms': typeof TermsRoute
   '/clubs/$clubId': typeof ClubsClubIdRoute
   '/matches/$matchId': typeof MatchesMatchIdRouteWithChildren
   '/matches/new': typeof MatchesNewRoute
@@ -154,8 +182,12 @@ export interface FileRoutesByTo {
   '/billing': typeof BillingRoute
   '/my-players': typeof MyPlayersRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/super-admin': typeof SuperAdminRoute
+  '/terms': typeof TermsRoute
   '/clubs/$clubId': typeof ClubsClubIdRoute
   '/matches/$matchId': typeof MatchesMatchIdRouteWithChildren
   '/matches/new': typeof MatchesNewRoute
@@ -176,8 +208,12 @@ export interface FileRoutesById {
   '/billing': typeof BillingRoute
   '/my-players': typeof MyPlayersRoute
   '/onboarding': typeof OnboardingRoute
+  '/pricing': typeof PricingRoute
+  '/privacy': typeof PrivacyRoute
+  '/refund': typeof RefundRoute
   '/reset-password': typeof ResetPasswordRoute
   '/super-admin': typeof SuperAdminRoute
+  '/terms': typeof TermsRoute
   '/clubs/$clubId': typeof ClubsClubIdRoute
   '/matches/$matchId': typeof MatchesMatchIdRouteWithChildren
   '/matches/new': typeof MatchesNewRoute
@@ -199,8 +235,12 @@ export interface FileRouteTypes {
     | '/billing'
     | '/my-players'
     | '/onboarding'
+    | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/reset-password'
     | '/super-admin'
+    | '/terms'
     | '/clubs/$clubId'
     | '/matches/$matchId'
     | '/matches/new'
@@ -220,8 +260,12 @@ export interface FileRouteTypes {
     | '/billing'
     | '/my-players'
     | '/onboarding'
+    | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/reset-password'
     | '/super-admin'
+    | '/terms'
     | '/clubs/$clubId'
     | '/matches/$matchId'
     | '/matches/new'
@@ -241,8 +285,12 @@ export interface FileRouteTypes {
     | '/billing'
     | '/my-players'
     | '/onboarding'
+    | '/pricing'
+    | '/privacy'
+    | '/refund'
     | '/reset-password'
     | '/super-admin'
+    | '/terms'
     | '/clubs/$clubId'
     | '/matches/$matchId'
     | '/matches/new'
@@ -263,8 +311,12 @@ export interface RootRouteChildren {
   BillingRoute: typeof BillingRoute
   MyPlayersRoute: typeof MyPlayersRoute
   OnboardingRoute: typeof OnboardingRoute
+  PricingRoute: typeof PricingRoute
+  PrivacyRoute: typeof PrivacyRoute
+  RefundRoute: typeof RefundRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   SuperAdminRoute: typeof SuperAdminRoute
+  TermsRoute: typeof TermsRoute
   ClubsClubIdRoute: typeof ClubsClubIdRoute
   MatchesMatchIdRoute: typeof MatchesMatchIdRouteWithChildren
   MatchesNewRoute: typeof MatchesNewRoute
@@ -278,6 +330,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/terms': {
+      id: '/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof TermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/super-admin': {
       id: '/super-admin'
       path: '/super-admin'
@@ -290,6 +349,27 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/refund': {
+      id: '/refund'
+      path: '/refund'
+      fullPath: '/refund'
+      preLoaderRoute: typeof RefundRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacy': {
+      id: '/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof PrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/pricing': {
+      id: '/pricing'
+      path: '/pricing'
+      fullPath: '/pricing'
+      preLoaderRoute: typeof PricingRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/onboarding': {
@@ -435,8 +515,12 @@ const rootRouteChildren: RootRouteChildren = {
   BillingRoute: BillingRoute,
   MyPlayersRoute: MyPlayersRoute,
   OnboardingRoute: OnboardingRoute,
+  PricingRoute: PricingRoute,
+  PrivacyRoute: PrivacyRoute,
+  RefundRoute: RefundRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   SuperAdminRoute: SuperAdminRoute,
+  TermsRoute: TermsRoute,
   ClubsClubIdRoute: ClubsClubIdRoute,
   MatchesMatchIdRoute: MatchesMatchIdRouteWithChildren,
   MatchesNewRoute: MatchesNewRoute,

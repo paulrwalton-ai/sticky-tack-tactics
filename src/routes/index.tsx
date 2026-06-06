@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Trophy, Users, Timer, Activity } from "lucide-react";
 import benchdLogo from "@/assets/benchd-logo.png";
+import { SiteFooter } from "@/components/site-footer";
 
 export const Route = createFileRoute("/")({
   component: Home,
@@ -32,6 +33,9 @@ function Home() {
             <Button asChild size="lg">
               <Link to="/auth">Get started</Link>
             </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link to="/pricing">View pricing</Link>
+            </Button>
           </div>
         </header>
 
@@ -50,6 +54,7 @@ function Home() {
           ))}
         </section>
       </div>
+      <SiteFooter />
     </main>
   );
 }

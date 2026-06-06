@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
 import { LogOut, Users, Calendar, Shield, Building2, CreditCard } from "lucide-react";
 import benchdLogo from "@/assets/benchd-logo.png";
+import { SiteFooter } from "@/components/site-footer";
 
 export function AppShell({ children, title }: { children: ReactNode; title?: string }) {
   const { user, loading, signOut, isAdmin, clubs } = useAuth();
@@ -71,6 +72,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
         )}
       </header>
       <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+      <SiteFooter />
     </div>
   );
 }
