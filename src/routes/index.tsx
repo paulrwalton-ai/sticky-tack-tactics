@@ -54,6 +54,7 @@ function Home() {
           ))}
         </section>
       </div>
+      <SiteFooter />
     </main>
   );
 }
