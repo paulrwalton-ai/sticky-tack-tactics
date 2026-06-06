@@ -30,30 +30,17 @@ export async function applyOnboarding(
 
   if (mode === "join" && opts.clubCode) {
     const code = opts.clubCode.trim().toUpperCase();
-    const { data: club, error: clubErr } = await supabase
-      .from("clubs")
-      .select("id")
-      .eq("code", code)
-      .maybeSingle();
-    if (clubErr || !club) return { error: "Invalid club code" };
-    const { data: existingMem } = await supabase
-      .from("club_members")
-      .select("id")
-      .eq("club_id", club.id)
-      .eq("user_id", uid)
-      .maybeSingle();
-    if (!existingMem) {
-      const { error: memErr } = await supabase
-        .from("club_members")
-        .insert({ club_id: club.id, user_id: uid, role: "member" });
-      if (memErr && !memErr.message.includes("duplicate")) return { error: memErr.message };
-    }
+    const { data: clubId, error: rpcErr } = await supabase.rpc("join_club_by_code", {
+      _code: code,
+    });
+    if (rpcErr || !clubId) return { error: rpcErr?.message ?? "Invalid club code" };
     await supabase
       .from("profiles")
-      .update({ account_type: "club", club_id: club.id, onboarded: true })
+      .update({ account_type: "club", club_id: clubId as string, onboarded: true })
       .eq("id", uid);
     return { error: null };
   }
+
 
   if (mode === "create" && opts.clubName) {
     // Idempotency: if this user already owns a club, don't create another.

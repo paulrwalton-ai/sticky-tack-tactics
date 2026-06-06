@@ -645,6 +645,7 @@ export type Database = {
         Args: { _team_id: string; _user_id: string }
         Returns: boolean
       }
+      join_club_by_code: { Args: { _code: string }; Returns: string }
       sync_club_status_for_owner: {
         Args: { _env: string; _owner: string }
         Returns: undefined
