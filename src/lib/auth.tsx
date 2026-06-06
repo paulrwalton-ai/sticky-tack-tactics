@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
 import type { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import { applyOnboarding } from "@/lib/onboarding";
+
 
 
 type Role = "admin" | "coach" | "manager";
@@ -31,13 +31,6 @@ interface AuthCtx {
     email: string,
     password: string,
     displayName: string,
-    opts?: {
-      mode?: "individual" | "join" | "create" | "parent";
-      clubCode?: string;
-      clubName?: string;
-      clubPlayerCode?: string;
-      playerCode?: string;
-    }
   ) => Promise<{ error: string | null }>;
   signOut: () => Promise<void>;
 }
@@ -116,7 +109,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { error: error?.message ?? null };
   };
 
-  const signUp: AuthCtx["signUp"] = async (email, password, displayName, opts) => {
+  const signUp: AuthCtx["signUp"] = async (email, password, displayName) => {
     const { data, error } = await supabase.auth.signUp({
       email,
       password,
@@ -128,19 +121,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (error) return { error: error.message };
     const uid = data.user?.id;
     if (!uid) return { error: null };
-
-    // Wait briefly for handle_new_user trigger to create the profile row.
-    await new Promise((r) => setTimeout(r, 400));
-
-    const result = await applyOnboarding(uid, {
-      mode: opts?.mode ?? "individual",
-      clubCode: opts?.clubCode,
-      clubName: opts?.clubName,
-      clubPlayerCode: opts?.clubPlayerCode,
-      playerCode: opts?.playerCode,
-    });
-    if (result.error) return result;
-
+    // Account mode (individual / join / create / parent) is collected on /onboarding.
     if (data.session) await loadAll(uid);
     return { error: null };
   };

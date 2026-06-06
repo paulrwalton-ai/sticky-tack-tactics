@@ -1,47 +1,53 @@
-## 1. Player codes are missing
+## Why two clubs are created
 
-Right now `src/routes/teams.$teamId.tsx` only shows `player_code` when the viewer is a **club admin** (`isClubAdmin` check on lines 202 and 207). Personal-team owners, coaches, and team managers all see nothing, which is why codes look missing.
+The "Create a club" flow currently runs **twice** for a brand-new account:
 
-**Fix:** display the player code (and the copy button) to anyone who can already see the team — i.e. drop the `isClubAdmin` gate on those two blocks. RLS already restricts who can read the player row, so visibility = "can access this team".
+1. On `/auth` sign-up, `signUp()` in `src/lib/auth.tsx` calls `applyOnboarding(...)` which inserts the club (club #1) and sets `profiles.onboarded = true`.
+2. Supabase fires `onAuthStateChange` the moment the user is created — `loadAll()` reads the profile **before** `applyOnboarding` has finished, so `onboarded` is briefly `false` in React state.
+3. `OnboardingGate` in `src/routes/__root.tsx` sees `onboarded === false` and redirects to `/onboarding`. The user lands on that page (often with the same club name still typed) and submits again → club #2.
 
-The `parents_enabled` switch (line 217) stays admin-only, since that's a club-policy toggle.
+There is no DB constraint stopping a single owner from creating multiple clubs, and `applyOnboarding` has no "already done" guard, so the second submit succeeds.
 
-## 2. Team-creation limits
+## Fix
 
-Today `enforce_individual_team_limit` only counts personal (club_id IS NULL) teams against the owner's billing tier. Club teams have **no per-user cap**, and coaches/team_managers have no defined personal-team allowance separate from the billing tier.
+Single source of truth for onboarding: the `/onboarding` screen. The `/auth` sign-up form becomes the lightweight email/password/name step, and account-mode selection (individual / join / create / parent) only happens on `/onboarding`. This also matches the Google sign-up flow, removing a whole class of race conditions.
 
-New rules:
+### 1. `src/routes/auth.tsx` — slim down sign-up
 
-| Role | Personal teams (`club_id IS NULL`) | Club teams (per club) |
-|---|---|---|
-| Coach (club_members.role = `coach`) | 1 | 1 |
-| Team manager (club_members.role = `team_manager`) | 1 | 1 |
-| Club admin (club owner or `role = admin`) | (unchanged — follows tier) | up to 20 in that club |
-| Individual (no club membership) | unchanged — follows tier | n/a |
+- Remove the Account-type radio group and the `clubCode` / `clubName` / `clubPlayerCode` / `playerCode` inputs from the Sign-up tab.
+- `onSignUp` calls `signUp(email, password, displayName)` with **no** `opts`.
+- After success, `OnboardingGate` will route the new user to `/onboarding`.
 
-### Database changes (single migration)
+### 2. `src/lib/auth.tsx` — stop running onboarding inside `signUp`
 
-1. **Rewrite `enforce_individual_team_limit`** so that for a personal team insert it:
-   - If the owner is a coach/team_manager in any club AND has no paid tier → allow up to **1** personal team.
-   - Otherwise fall back to the existing tier-based limit (`starter=2`, `pro=1`, `club=∞`).
+- Drop the `opts` parameter and the `applyOnboarding(...)` call from `signUp`.
+- Keep `reloadProfile` so `/onboarding` can refresh state after it runs.
 
-2. **New trigger `enforce_club_team_limit`** on `teams` BEFORE INSERT, runs when `NEW.club_id IS NOT NULL`:
-   - Count existing teams in that club owned by `NEW.owner_id`.
-   - If the owner is club admin or club owner → cap at **20** teams in the club total (count all teams in the club, not just theirs).
-   - Else (coach/team_manager) → cap at **1** team in that club owned by them.
-   - Raise a clear error message on violation.
+### 3. `src/lib/onboarding.ts` — make `applyOnboarding` idempotent (defence in depth)
 
-3. Helper: reuse `is_club_admin(_club_id, _user_id)` and `has_club_role(_club_id, _user_id, _role)` already present.
+Before doing any work, short-circuit if the user is already set up:
 
-### Frontend changes
+- `create` mode: if the user already owns a club (`clubs.owner_id = uid`), skip insert; just mark `onboarded = true` and return success.
+- `join` mode: if the user is already a `club_members` row for that club, skip insert.
+- `parent` mode: if the `player_parents` row already exists, skip insert.
+- `individual` mode: unchanged (just marks onboarded).
 
-- `src/routes/teams.index.tsx`: keep the "New personal team" form visible when the user is a coach/team_manager with 0 personal teams (currently the gate uses `teamLimit` from the tier, which gives 2 to starter — already permissive enough, so no change needed unless we tighten coaches to exactly 1). I will:
-  - Trust the DB trigger as the source of truth.
-  - Update the limit copy so when a coach/team_manager hits 1 personal team they see "Coaches and team managers can have 1 personal team" instead of the generic upgrade pitch.
+This guarantees that even if the screen is somehow submitted twice (double-click, retry after a network hiccup) only one club exists.
 
-- `src/routes/clubs.$clubId.tsx`: surface the same error from the trigger via the existing toast — no logic change, but add a small helper label under the "New team" form: "Coaches and team managers can create 1 team per club. Admins can create up to 20."
+### 4. `src/routes/onboarding.tsx` — guard the submit button
 
-## Out of scope
+- Disable the submit while `busy` (already done) **and** while `reloadProfile` is in flight.
+- After a successful create, navigate immediately and don't allow re-submit.
 
-- No changes to player limits, billing logic, or RLS read policies.
-- No data migration — limits apply to **new** inserts; existing over-limit data is left alone.
+### Out of scope
+
+- No DB migration / unique constraint on `clubs(owner_id, name)` — the user may legitimately want to own multiple clubs later via the in-app flow. The idempotency guard above only blocks the onboarding double-submit.
+- No change to club-team limits, billing, or RLS.
+- Existing duplicate clubs already in your account aren't auto-deleted; you can remove the extra one from the club page.
+
+## How to verify in preview
+
+1. Sign out, then sign up a brand-new email on `/auth` (the form will no longer ask for club name).
+2. You'll land on `/onboarding`. Pick "Create a new club", enter a name, Continue.
+3. Go to `/teams` → exactly **one** club listed.
+4. Bonus: open DevTools, throttle network to Slow 3G, and double-click Continue on `/onboarding` → still one club.
