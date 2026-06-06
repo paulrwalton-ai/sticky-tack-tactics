@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+
 import { toast } from "sonner";
 import benchdLogo from "@/assets/benchd-logo.png";
 
@@ -16,7 +16,7 @@ export const Route = createFileRoute("/auth")({
   component: AuthPage,
 });
 
-type Mode = "individual" | "join" | "create" | "parent";
+
 
 function AuthPage() {
   const { user, signIn, signUp } = useAuth();
@@ -32,11 +32,6 @@ function AuthPage() {
     email: "",
     password: "",
     displayName: "",
-    mode: "individual" as Mode,
-    clubCode: "",
-    clubName: "",
-    clubPlayerCode: "",
-    playerCode: "",
   });
 
   async function onSignIn(e: React.FormEvent) {
@@ -49,23 +44,11 @@ function AuthPage() {
   async function onSignUp(e: React.FormEvent) {
     e.preventDefault();
     if (signUpForm.password.length < 6) return toast.error("Password must be 6+ chars");
-    if (signUpForm.mode === "join" && !signUpForm.clubCode.trim())
-      return toast.error("Enter a club code");
-    if (signUpForm.mode === "create" && !signUpForm.clubName.trim())
-      return toast.error("Enter a club name");
-    if (signUpForm.mode === "parent" && (!signUpForm.clubPlayerCode.trim() || !signUpForm.playerCode.trim()))
-      return toast.error("Enter both club player code and player code");
     setBusy(true);
-    const { error } = await signUp(signUpForm.email, signUpForm.password, signUpForm.displayName, {
-      mode: signUpForm.mode,
-      clubCode: signUpForm.clubCode,
-      clubName: signUpForm.clubName,
-      clubPlayerCode: signUpForm.clubPlayerCode,
-      playerCode: signUpForm.playerCode,
-    });
+    const { error } = await signUp(signUpForm.email, signUpForm.password, signUpForm.displayName);
     setBusy(false);
     if (error) toast.error(error);
-    else toast.success("Account created — signed in.");
+    else toast.success("Account created — let's finish setup.");
   }
   async function onGoogle() {
     setBusy(true);
