@@ -36,10 +36,18 @@ export async function applyOnboarding(
       .eq("code", code)
       .maybeSingle();
     if (clubErr || !club) return { error: "Invalid club code" };
-    const { error: memErr } = await supabase
+    const { data: existingMem } = await supabase
       .from("club_members")
-      .insert({ club_id: club.id, user_id: uid, role: "member" });
-    if (memErr && !memErr.message.includes("duplicate")) return { error: memErr.message };
+      .select("id")
+      .eq("club_id", club.id)
+      .eq("user_id", uid)
+      .maybeSingle();
+    if (!existingMem) {
+      const { error: memErr } = await supabase
+        .from("club_members")
+        .insert({ club_id: club.id, user_id: uid, role: "member" });
+      if (memErr && !memErr.message.includes("duplicate")) return { error: memErr.message };
+    }
     await supabase
       .from("profiles")
       .update({ account_type: "club", club_id: club.id, onboarded: true })
@@ -48,6 +56,21 @@ export async function applyOnboarding(
   }
 
   if (mode === "create" && opts.clubName) {
+    // Idempotency: if this user already owns a club, don't create another.
+    const { data: existingOwned } = await supabase
+      .from("clubs")
+      .select("id")
+      .eq("owner_id", uid)
+      .limit(1)
+      .maybeSingle();
+    if (existingOwned) {
+      await supabase
+        .from("profiles")
+        .update({ account_type: "club", club_id: existingOwned.id, onboarded: true })
+        .eq("id", uid);
+      return { error: null };
+    }
+
     let code = randomCode();
     for (let i = 0; i < 5; i++) {
       const { data: exists } = await supabase
@@ -91,10 +114,18 @@ export async function applyOnboarding(
     if (!player || (player as any).teams?.club_id !== club.id) {
       return { error: "Player code does not match this club" };
     }
-    const { error: linkErr } = await supabase
+    const { data: existingLink } = await supabase
       .from("player_parents")
-      .insert({ player_id: (player as any).id, user_id: uid });
-    if (linkErr && !linkErr.message.includes("duplicate")) return { error: linkErr.message };
+      .select("id")
+      .eq("player_id", (player as any).id)
+      .eq("user_id", uid)
+      .maybeSingle();
+    if (!existingLink) {
+      const { error: linkErr } = await supabase
+        .from("player_parents")
+        .insert({ player_id: (player as any).id, user_id: uid });
+      if (linkErr && !linkErr.message.includes("duplicate")) return { error: linkErr.message };
+    }
     await supabase.from("profiles").update({ onboarded: true }).eq("id", uid);
     return { error: null };
   }
