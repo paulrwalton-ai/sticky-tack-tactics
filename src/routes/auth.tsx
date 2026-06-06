@@ -140,59 +140,10 @@ function AuthPage() {
                 <Input id="su-pw" type="password" required minLength={6} value={signUpForm.password}
                   onChange={(e) => setSignUpForm({ ...signUpForm, password: e.target.value })} />
               </div>
+              <p className="text-xs text-muted-foreground">
+                We'll ask about your account type (individual, club, or parent) on the next step.
+              </p>
 
-              <div className="space-y-2 rounded border p-3">
-                <Label>Account type</Label>
-                <RadioGroup
-                  value={signUpForm.mode}
-                  onValueChange={(v) => setSignUpForm({ ...signUpForm, mode: v as Mode })}
-                  className="space-y-1"
-                >
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="individual" id="m-ind" />
-                    <Label htmlFor="m-ind" className="font-normal">
-                      Individual (up to 2 players, 2 teams — upgrade for more)
-                    </Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="join" id="m-join" />
-                    <Label htmlFor="m-join" className="font-normal">Join a club</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="create" id="m-create" />
-                    <Label htmlFor="m-create" className="font-normal">Create a club</Label>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <RadioGroupItem value="parent" id="m-parent" />
-                    <Label htmlFor="m-parent" className="font-normal">
-                      I have a player code (free — up to 3 players)
-                    </Label>
-                  </div>
-                </RadioGroup>
-                {signUpForm.mode === "join" && (
-                  <Input placeholder="Club code (e.g. AB12CD)"
-                    value={signUpForm.clubCode}
-                    onChange={(e) => setSignUpForm({ ...signUpForm, clubCode: e.target.value.toUpperCase() })} />
-                )}
-                {signUpForm.mode === "create" && (
-                  <Input placeholder="Club name"
-                    value={signUpForm.clubName}
-                    onChange={(e) => setSignUpForm({ ...signUpForm, clubName: e.target.value })} />
-                )}
-                {signUpForm.mode === "parent" && (
-                  <div className="space-y-2">
-                    <Input placeholder="Club player code"
-                      value={signUpForm.clubPlayerCode}
-                      onChange={(e) => setSignUpForm({ ...signUpForm, clubPlayerCode: e.target.value.toUpperCase() })} />
-                    <Input placeholder="Player code (from your club)"
-                      value={signUpForm.playerCode}
-                      onChange={(e) => setSignUpForm({ ...signUpForm, playerCode: e.target.value.toUpperCase() })} />
-                    <p className="text-xs text-muted-foreground">
-                      Both codes are provided by your club. Linked accounts get free access.
-                    </p>
-                  </div>
-                )}
-              </div>
 
               <Button type="submit" className="w-full" disabled={busy}>
                 {busy ? "..." : "Create account"}
