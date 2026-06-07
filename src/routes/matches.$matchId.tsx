@@ -85,6 +85,7 @@ function LiveMatch() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const tickRef = useRef<number | null>(null);
   const [drawing, setDrawing] = useState(false);
+  const { canTeamScore, tier } = useSubscription();
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -242,7 +243,6 @@ function LiveMatch() {
   }
 
   const isIndividualMatch = match?.team?.club_id == null;
-  const { canTeamScore, tier } = useSubscription();
   // Team scoring allowed for club teams, OR individuals on Pro/Club tier.
   const canScore = !isIndividualMatch || canTeamScore;
 
