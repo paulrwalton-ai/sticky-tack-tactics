@@ -600,11 +600,20 @@ export type Database = {
     }
     Functions: {
       can_access_team: { Args: { _team_id: string }; Returns: boolean }
+      club_code_taken: { Args: { _code: string }; Returns: boolean }
       current_tier: {
         Args: { check_env?: string; user_uuid: string }
         Returns: string
       }
+      find_club_by_player_code: { Args: { _code: string }; Returns: string }
       gen_short_code: { Args: { _len?: number }; Returns: string }
+      get_club_codes: {
+        Args: { _club_id: string }
+        Returns: {
+          code: string
+          player_code: string
+        }[]
+      }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
         Returns: boolean
@@ -646,6 +655,10 @@ export type Database = {
         Returns: boolean
       }
       join_club_by_code: { Args: { _code: string }; Returns: string }
+      link_parent_by_codes: {
+        Args: { _club_player_code: string; _player_code: string }
+        Returns: string
+      }
       sync_club_status_for_owner: {
         Args: { _env: string; _owner: string }
         Returns: undefined
