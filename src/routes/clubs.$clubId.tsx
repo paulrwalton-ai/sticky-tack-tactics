@@ -64,8 +64,9 @@ function ClubPage() {
     (isAdmin || myMembership.role === "coach" || myMembership.role === "team_manager");
 
   async function load() {
-    const [{ data: c }, { data: m }, { data: t }] = await Promise.all([
-      supabase.from("clubs").select("id,name,code,player_code,parents_enabled,owner_id").eq("id", clubId).maybeSingle(),
+    const [{ data: c }, { data: codes }, { data: m }, { data: t }] = await Promise.all([
+      supabase.from("clubs").select("id,name,parents_enabled,owner_id").eq("id", clubId).maybeSingle(),
+      supabase.rpc("get_club_codes", { _club_id: clubId }),
       supabase
         .from("club_members")
         .select("id,user_id,role,profile:profiles(display_name)")
@@ -76,10 +77,12 @@ function ClubPage() {
         .eq("club_id", clubId)
         .order("age_group"),
     ]);
-    setClub(c as any);
+    const codeRow = Array.isArray(codes) ? codes[0] : null;
+    setClub(c ? ({ ...(c as any), code: codeRow?.code ?? "", player_code: codeRow?.player_code ?? null }) as any : null);
     setMembers((m as any) ?? []);
     setTeams((t as any) ?? []);
   }
+
 
   useEffect(() => {
     load();
