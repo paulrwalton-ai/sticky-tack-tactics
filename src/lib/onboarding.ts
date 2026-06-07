@@ -60,14 +60,11 @@ export async function applyOnboarding(
 
     let code = randomCode();
     for (let i = 0; i < 5; i++) {
-      const { data: exists } = await supabase
-        .from("clubs")
-        .select("id")
-        .eq("code", code)
-        .maybeSingle();
-      if (!exists) break;
+      const { data: taken } = await supabase.rpc("club_code_taken", { _code: code });
+      if (!taken) break;
       code = randomCode();
     }
+
     const { data: club, error: clubErr } = await supabase
       .from("clubs")
       .insert({ name: opts.clubName.trim(), code, owner_id: uid })
@@ -87,35 +84,15 @@ export async function applyOnboarding(
   if (mode === "parent" && opts.clubPlayerCode && opts.playerCode) {
     const clubPlayerCode = opts.clubPlayerCode.trim().toUpperCase();
     const playerCode = opts.playerCode.trim().toUpperCase();
-    const { data: club } = await supabase
-      .from("clubs")
-      .select("id")
-      .eq("player_code", clubPlayerCode)
-      .maybeSingle();
-    if (!club) return { error: "Invalid club player code" };
-    const { data: player } = await supabase
-      .from("players")
-      .select("id, team_id, teams!inner(club_id)")
-      .eq("player_code", playerCode)
-      .maybeSingle();
-    if (!player || (player as any).teams?.club_id !== club.id) {
-      return { error: "Player code does not match this club" };
-    }
-    const { data: existingLink } = await supabase
-      .from("player_parents")
-      .select("id")
-      .eq("player_id", (player as any).id)
-      .eq("user_id", uid)
-      .maybeSingle();
-    if (!existingLink) {
-      const { error: linkErr } = await supabase
-        .from("player_parents")
-        .insert({ player_id: (player as any).id, user_id: uid });
-      if (linkErr && !linkErr.message.includes("duplicate")) return { error: linkErr.message };
-    }
+    const { error: linkErr } = await supabase.rpc("link_parent_by_codes", {
+      _club_player_code: clubPlayerCode,
+      _player_code: playerCode,
+    });
+    if (linkErr) return { error: linkErr.message };
     await supabase.from("profiles").update({ onboarded: true }).eq("id", uid);
     return { error: null };
   }
+
 
   // Individual / default: just mark onboarded.
   await supabase
