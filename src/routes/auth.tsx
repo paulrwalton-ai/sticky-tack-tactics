@@ -8,9 +8,50 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Eye, EyeOff } from "lucide-react";
 
 import { toast } from "sonner";
 import benchdLogo from "@/assets/benchd-logo.png";
+
+function PasswordInput({
+  id,
+  value,
+  onChange,
+  required,
+  minLength,
+  autoComplete,
+}: {
+  id: string;
+  value: string;
+  onChange: (v: string) => void;
+  required?: boolean;
+  minLength?: number;
+  autoComplete?: string;
+}) {
+  const [show, setShow] = useState(false);
+  return (
+    <div className="relative">
+      <Input
+        id={id}
+        type={show ? "text" : "password"}
+        required={required}
+        minLength={minLength}
+        autoComplete={autoComplete}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        className="pr-10"
+      />
+      <button
+        type="button"
+        onClick={() => setShow((s) => !s)}
+        className="absolute inset-y-0 right-0 flex items-center px-3 text-muted-foreground hover:text-foreground"
+        aria-label={show ? "Hide password" : "Show password"}
+      >
+        {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+      </button>
+    </div>
+  );
+}
 
 export const Route = createFileRoute("/auth")({
   component: AuthPage,
@@ -102,8 +143,9 @@ function AuthPage() {
                 </div>
                 <div>
                   <Label htmlFor="si-pw">Password</Label>
-                  <Input id="si-pw" type="password" required value={signInForm.password}
-                    onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
+                  <PasswordInput id="si-pw" required autoComplete="current-password"
+                    value={signInForm.password}
+                    onChange={(v) => setSignInForm({ ...signInForm, password: v })} />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy ? "..." : "Sign in"}
@@ -137,8 +179,9 @@ function AuthPage() {
               </div>
               <div>
                 <Label htmlFor="su-pw">Password</Label>
-                <Input id="su-pw" type="password" required minLength={6} value={signUpForm.password}
-                  onChange={(e) => setSignUpForm({ ...signUpForm, password: e.target.value })} />
+                <PasswordInput id="su-pw" required minLength={6} autoComplete="new-password"
+                  value={signUpForm.password}
+                  onChange={(v) => setSignUpForm({ ...signUpForm, password: v })} />
               </div>
               <p className="text-xs text-muted-foreground">
                 We'll ask about your account type (individual, club, or parent) on the next step.
