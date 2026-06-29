@@ -143,8 +143,9 @@ function AuthPage() {
                 </div>
                 <div>
                   <Label htmlFor="si-pw">Password</Label>
-                  <Input id="si-pw" type="password" required value={signInForm.password}
-                    onChange={(e) => setSignInForm({ ...signInForm, password: e.target.value })} />
+                  <PasswordInput id="si-pw" required autoComplete="current-password"
+                    value={signInForm.password}
+                    onChange={(v) => setSignInForm({ ...signInForm, password: v })} />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
                   {busy ? "..." : "Sign in"}
