@@ -723,6 +723,8 @@ function ScoreEditor({
   );
 }
 
+type DisplayMode = "number" | "name" | "both";
+
 function PositionSlot({
   posKey,
   label,
@@ -731,6 +733,7 @@ function PositionSlot({
   occupant,
   timeOn,
   onOpen,
+  displayMode,
 }: {
   posKey: string;
   label: string;
@@ -739,18 +742,20 @@ function PositionSlot({
   occupant?: MP;
   timeOn: number;
   onOpen: (id: string) => void;
+  displayMode: DisplayMode;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: `pos-${posKey}` });
+  const size = displayMode === "number" ? 52 : 64;
   return (
     <div
       ref={setNodeRef}
       className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full ${
         isOver ? "ring-2 ring-yellow-300" : ""
       }`}
-      style={{ left: `${x}%`, top: `${y}%`, width: 52, height: 52 }}
+      style={{ left: `${x}%`, top: `${y}%`, width: size, height: size }}
     >
       {occupant ? (
-        <PlayerChip mp={occupant} timeOn={timeOn} onOpen={onOpen} />
+        <PlayerChip mp={occupant} timeOn={timeOn} onOpen={onOpen} displayMode={displayMode} />
       ) : (
         <div className="flex h-full w-full items-center justify-center rounded-full border-2 border-dashed border-white/70 text-[10px] font-bold text-white/80">
           {label}
@@ -764,12 +769,15 @@ function BenchArea({
   players,
   timeOn,
   onOpen,
+  displayMode,
 }: {
   players: MP[];
   timeOn: (mp: MP) => number;
   onOpen: (id: string) => void;
+  displayMode: DisplayMode;
 }) {
   const { isOver, setNodeRef } = useDroppable({ id: "bench" });
+  const size = displayMode === "number" ? 56 : 68;
   return (
     <Card
       ref={setNodeRef}
@@ -783,8 +791,8 @@ function BenchArea({
       ) : (
         <div className="flex flex-wrap gap-2">
           {players.map((mp) => (
-            <div key={mp.id} style={{ width: 56, height: 56 }}>
-              <PlayerChip mp={mp} timeOn={timeOn(mp)} onOpen={onOpen} />
+            <div key={mp.id} style={{ width: size, height: size }}>
+              <PlayerChip mp={mp} timeOn={timeOn(mp)} onOpen={onOpen} displayMode={displayMode} />
             </div>
           ))}
         </div>
@@ -793,14 +801,22 @@ function BenchArea({
   );
 }
 
+function shortName(name: string) {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].slice(0, 8);
+  return `${parts[0][0]}. ${parts[parts.length - 1]}`.slice(0, 10);
+}
+
 function PlayerChip({
   mp,
   timeOn,
   onOpen,
+  displayMode,
 }: {
   mp: MP;
   timeOn: number;
   onOpen: (id: string) => void;
+  displayMode: DisplayMode;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: mp.id });
   const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
@@ -827,11 +843,22 @@ function PlayerChip({
           onOpen(mp.id);
         }
       }}
-      className={`flex h-full w-full cursor-grab select-none flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary ${
+      className={`flex h-full w-full cursor-grab select-none flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary px-1 text-center ${
         isDragging ? "opacity-70" : ""
       }`}
     >
-      <span className="text-sm font-bold leading-none">{mp.player.jumper_number}</span>
+      {displayMode === "number" && (
+        <span className="text-sm font-bold leading-none">{mp.player.jumper_number}</span>
+      )}
+      {displayMode === "name" && (
+        <span className="text-[10px] font-semibold leading-tight break-words">{shortName(mp.player.name)}</span>
+      )}
+      {displayMode === "both" && (
+        <>
+          <span className="text-xs font-bold leading-none">{mp.player.jumper_number}</span>
+          <span className="text-[9px] font-medium leading-tight break-words">{shortName(mp.player.name)}</span>
+        </>
+      )}
       <span className="mt-0.5 font-mono text-[8px] leading-none text-muted-foreground">
         {Math.floor(timeOn / 60)}'
       </span>
