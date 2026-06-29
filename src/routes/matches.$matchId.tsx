@@ -547,6 +547,7 @@ function LiveMatch() {
                   occupant={occupant}
                   timeOn={occupant ? timeOn(occupant) : 0}
                   onOpen={(id) => setOpenPlayer(id)}
+                  displayMode={displayMode}
                 />
               );
             })}
@@ -555,7 +556,7 @@ function LiveMatch() {
         </Card>
 
         {/* Bench */}
-        <BenchArea players={benchPlayers} timeOn={timeOn} onOpen={(id) => setOpenPlayer(id)} />
+        <BenchArea players={benchPlayers} timeOn={timeOn} onOpen={(id) => setOpenPlayer(id)} displayMode={displayMode} />
       </DndContext>
 
       <Sheet open={!!openMp} onOpenChange={(o) => !o && setOpenPlayer(null)}>
