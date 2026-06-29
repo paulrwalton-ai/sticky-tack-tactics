@@ -107,25 +107,11 @@ function ResetPasswordPage() {
           <form onSubmit={onUpdate} className="space-y-3">
             <div>
               <Label htmlFor="new-pw">New password</Label>
-              <Input
-                id="new-pw"
-                type="password"
-                required
-                minLength={6}
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
+              <PwField id="new-pw" value={password} onChange={setPassword} />
             </div>
             <div>
               <Label htmlFor="confirm-pw">Confirm password</Label>
-              <Input
-                id="confirm-pw"
-                type="password"
-                required
-                minLength={6}
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-              />
+              <PwField id="confirm-pw" value={confirm} onChange={setConfirm} />
             </div>
             <Button type="submit" className="w-full" disabled={busy}>
               {busy ? "..." : "Update password"}
