@@ -490,6 +490,20 @@ function LiveMatch() {
       </Card>
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+        <div className="mb-2 flex items-center justify-end gap-1 text-xs">
+          <span className="mr-1 text-muted-foreground">Show:</span>
+          {(["number", "name", "both"] as const).map((m) => (
+            <Button
+              key={m}
+              size="sm"
+              variant={displayMode === m ? "default" : "outline"}
+              className="h-7 px-2 text-xs capitalize"
+              onClick={() => setDisplayMode(m)}
+            >
+              {m}
+            </Button>
+          ))}
+        </div>
         {/* Ground */}
         <Card className="mb-4 overflow-hidden p-2">
           <div
