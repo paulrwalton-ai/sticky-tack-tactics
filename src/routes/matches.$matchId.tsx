@@ -85,6 +85,13 @@ function LiveMatch() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const tickRef = useRef<number | null>(null);
   const [drawing, setDrawing] = useState(false);
+  const [displayMode, setDisplayMode] = useState<"number" | "name" | "both">(() => {
+    if (typeof window === "undefined") return "number";
+    return (localStorage.getItem("benchd:playerDisplayMode") as any) || "number";
+  });
+  useEffect(() => {
+    if (typeof window !== "undefined") localStorage.setItem("benchd:playerDisplayMode", displayMode);
+  }, [displayMode]);
   const { canTeamScore, tier } = useSubscription();
 
   const sensors = useSensors(
