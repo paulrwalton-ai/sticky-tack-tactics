@@ -179,8 +179,9 @@ function AuthPage() {
               </div>
               <div>
                 <Label htmlFor="su-pw">Password</Label>
-                <Input id="su-pw" type="password" required minLength={6} value={signUpForm.password}
-                  onChange={(e) => setSignUpForm({ ...signUpForm, password: e.target.value })} />
+                <PasswordInput id="su-pw" required minLength={6} autoComplete="new-password"
+                  value={signUpForm.password}
+                  onChange={(v) => setSignUpForm({ ...signUpForm, password: v })} />
               </div>
               <p className="text-xs text-muted-foreground">
                 We'll ask about your account type (individual, club, or parent) on the next step.
