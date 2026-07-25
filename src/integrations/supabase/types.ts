@@ -82,6 +82,78 @@ export type Database = {
         }
         Relationships: []
       }
+      match_credits: {
+        Row: {
+          balance: number
+          created_at: string
+          environment: string
+          id: string
+          owner_id: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+          updated_at: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          environment?: string
+          id?: string
+          owner_id: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+          updated_at?: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          environment?: string
+          id?: string
+          owner_id?: string
+          tier?: Database["public"]["Enums"]["plan_tier"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      match_entitlement_usage: {
+        Row: {
+          created_at: string
+          match_id: string
+          owner_id: string
+          season_pass_id: string | null
+          source: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Insert: {
+          created_at?: string
+          match_id: string
+          owner_id: string
+          season_pass_id?: string | null
+          source: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Update: {
+          created_at?: string
+          match_id?: string
+          owner_id?: string
+          season_pass_id?: string | null
+          source?: string
+          tier?: Database["public"]["Enums"]["plan_tier"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_entitlement_usage_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_entitlement_usage_season_pass_id_fkey"
+            columns: ["season_pass_id"]
+            isOneToOne: false
+            referencedRelation: "season_passes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_players: {
         Row: {
           id: string
@@ -234,6 +306,36 @@ export type Database = {
           team_score_goals?: number
           updated_at?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      payment_grants: {
+        Row: {
+          created_at: string
+          environment: string
+          kind: string
+          owner_id: string
+          paddle_transaction_id: string
+          quantity: number
+          tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Insert: {
+          created_at?: string
+          environment?: string
+          kind: string
+          owner_id: string
+          paddle_transaction_id: string
+          quantity?: number
+          tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          kind?: string
+          owner_id?: string
+          paddle_transaction_id?: string
+          quantity?: number
+          tier?: Database["public"]["Enums"]["plan_tier"]
         }
         Relationships: []
       }
@@ -393,6 +495,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      season_passes: {
+        Row: {
+          created_at: string
+          ends_at: string
+          environment: string
+          id: string
+          matches_allowed: number
+          matches_used: number
+          owner_id: string
+          paddle_transaction_id: string | null
+          starts_at: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          ends_at: string
+          environment?: string
+          id?: string
+          matches_allowed?: number
+          matches_used?: number
+          owner_id: string
+          paddle_transaction_id?: string | null
+          starts_at: string
+          tier: Database["public"]["Enums"]["plan_tier"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          ends_at?: string
+          environment?: string
+          id?: string
+          matches_allowed?: number
+          matches_used?: number
+          owner_id?: string
+          paddle_transaction_id?: string | null
+          starts_at?: string
+          tier?: Database["public"]["Enums"]["plan_tier"]
+          updated_at?: string
+        }
+        Relationships: []
       }
       stat_events: {
         Row: {
@@ -601,6 +745,14 @@ export type Database = {
     Functions: {
       can_access_team: { Args: { _team_id: string }; Returns: boolean }
       club_code_taken: { Args: { _code: string }; Returns: boolean }
+      consume_match_entitlement: {
+        Args: { _env?: string; _match_id: string }
+        Returns: string
+      }
+      current_plan_tier: {
+        Args: { _env?: string; _user: string }
+        Returns: Database["public"]["Enums"]["plan_tier"]
+      }
       current_tier: {
         Args: { check_env?: string; user_uuid: string }
         Returns: string
@@ -613,6 +765,18 @@ export type Database = {
           code: string
           player_code: string
         }[]
+      }
+      grant_match_purchase: {
+        Args: {
+          _env: string
+          _kind: string
+          _owner: string
+          _quantity: number
+          _season_start?: string
+          _tier: Database["public"]["Enums"]["plan_tier"]
+          _transaction_id: string
+        }
+        Returns: string
       }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
@@ -659,6 +823,10 @@ export type Database = {
         Args: { _club_player_code: string; _player_code: string }
         Returns: string
       }
+      matches_remaining: {
+        Args: { _env?: string; _user: string }
+        Returns: number
+      }
       sync_club_status_for_owner: {
         Args: { _env: string; _owner: string }
         Returns: undefined
@@ -672,6 +840,7 @@ export type Database = {
       club_role: "admin" | "coach" | "team_manager" | "member"
       club_status: "limited" | "full"
       match_status: "setup" | "in_progress" | "completed"
+      plan_tier: "pro" | "club_small" | "club_medium" | "club_large"
       player_location: "field" | "bench" | "out"
       stat_type:
         | "kick"
@@ -813,6 +982,7 @@ export const Constants = {
       club_role: ["admin", "coach", "team_manager", "member"],
       club_status: ["limited", "full"],
       match_status: ["setup", "in_progress", "completed"],
+      plan_tier: ["pro", "club_small", "club_medium", "club_large"],
       player_location: ["field", "bench", "out"],
       stat_type: [
         "kick",

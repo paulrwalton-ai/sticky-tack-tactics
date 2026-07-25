@@ -29,14 +29,21 @@ function Home() {
             Manage your Australian football team from the sideline. Roster, positions, rotations,
             stats and quarter timers — all in one place.
           </p>
-          <div className="mt-6 flex justify-center gap-3">
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
             <Button asChild size="lg">
-              <Link to="/auth">Get started</Link>
+              <Link to="/free">Start tracking for free</Link>
             </Button>
             <Button asChild size="lg" variant="outline">
+              <Link to="/auth">Get started</Link>
+            </Button>
+            <Button asChild size="lg" variant="ghost">
               <Link to="/pricing">View pricing</Link>
             </Button>
           </div>
+          <p className="mt-3 text-xs text-muted-foreground">
+            No account needed for the free tracker — up to 2 players, exports a PDF.
+          </p>
+
         </header>
 
         <section className="mt-16 grid gap-4 md:grid-cols-2 lg:grid-cols-4">
