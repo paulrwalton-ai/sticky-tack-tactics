@@ -17,6 +17,7 @@ import { Route as PrivacyRouteImport } from './routes/privacy'
 import { Route as PricingRouteImport } from './routes/pricing'
 import { Route as OnboardingRouteImport } from './routes/onboarding'
 import { Route as MyPlayersRouteImport } from './routes/my-players'
+import { Route as FreeRouteImport } from './routes/free'
 import { Route as BillingRouteImport } from './routes/billing'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AdminRouteImport } from './routes/admin'
@@ -71,6 +72,11 @@ const OnboardingRoute = OnboardingRouteImport.update({
 const MyPlayersRoute = MyPlayersRouteImport.update({
   id: '/my-players',
   path: '/my-players',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FreeRoute = FreeRouteImport.update({
+  id: '/free',
+  path: '/free',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BillingRoute = BillingRouteImport.update({
@@ -155,6 +161,7 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/free': typeof FreeRoute
   '/my-players': typeof MyPlayersRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -180,6 +187,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/free': typeof FreeRoute
   '/my-players': typeof MyPlayersRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -206,6 +214,7 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/auth': typeof AuthRoute
   '/billing': typeof BillingRoute
+  '/free': typeof FreeRoute
   '/my-players': typeof MyPlayersRoute
   '/onboarding': typeof OnboardingRoute
   '/pricing': typeof PricingRoute
@@ -233,6 +242,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/billing'
+    | '/free'
     | '/my-players'
     | '/onboarding'
     | '/pricing'
@@ -258,6 +268,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/billing'
+    | '/free'
     | '/my-players'
     | '/onboarding'
     | '/pricing'
@@ -283,6 +294,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/auth'
     | '/billing'
+    | '/free'
     | '/my-players'
     | '/onboarding'
     | '/pricing'
@@ -309,6 +321,7 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   AuthRoute: typeof AuthRoute
   BillingRoute: typeof BillingRoute
+  FreeRoute: typeof FreeRoute
   MyPlayersRoute: typeof MyPlayersRoute
   OnboardingRoute: typeof OnboardingRoute
   PricingRoute: typeof PricingRoute
@@ -384,6 +397,13 @@ declare module '@tanstack/react-router' {
       path: '/my-players'
       fullPath: '/my-players'
       preLoaderRoute: typeof MyPlayersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/free': {
+      id: '/free'
+      path: '/free'
+      fullPath: '/free'
+      preLoaderRoute: typeof FreeRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/billing': {
@@ -513,6 +533,7 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   AuthRoute: AuthRoute,
   BillingRoute: BillingRoute,
+  FreeRoute: FreeRoute,
   MyPlayersRoute: MyPlayersRoute,
   OnboardingRoute: OnboardingRoute,
   PricingRoute: PricingRoute,
@@ -534,12 +555,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { createStart } from '@tanstack/react-start'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-  }
-}
