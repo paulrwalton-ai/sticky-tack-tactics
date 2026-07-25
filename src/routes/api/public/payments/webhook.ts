@@ -118,6 +118,45 @@ async function handleSubscriptionCanceled(data: any, env: PaddleEnv) {
     .eq("environment", env);
 }
 
+/**
+ * One-off purchases: match credits and season passes.
+ * Maps the human-readable price ID back to a plan tier and grants matches.
+ */
+const PRICE_MAP: Record<string, { tier: string; kind: "match" | "season" }> = {
+  pro_match_1: { tier: "pro", kind: "match" },
+  pro_season_1: { tier: "pro", kind: "season" },
+  club_small_match_1: { tier: "club_small", kind: "match" },
+  club_small_season_1: { tier: "club_small", kind: "season" },
+  club_medium_match_1: { tier: "club_medium", kind: "match" },
+  club_medium_season_1: { tier: "club_medium", kind: "season" },
+  club_large_match_1: { tier: "club_large", kind: "match" },
+  club_large_season_1: { tier: "club_large", kind: "season" },
+};
+
+async function handleTransactionCompleted(data: any, env: PaddleEnv) {
+  const userId = data.customData?.userId;
+  if (!userId) return;
+
+  const seasonStart: string | null = data.customData?.seasonStart ?? null;
+
+  for (const item of data.items ?? []) {
+    const externalId = item?.price?.importMeta?.externalId;
+    const mapped = externalId ? PRICE_MAP[externalId] : undefined;
+    if (!mapped) continue;
+
+    const { error } = await getSupabase().rpc("grant_match_purchase", {
+      _transaction_id: `${data.id}:${externalId}`,
+      _owner: userId,
+      _tier: mapped.tier,
+      _kind: mapped.kind,
+      _quantity: item.quantity ?? 1,
+      _env: env,
+      _season_start: mapped.kind === "season" ? seasonStart : null,
+    });
+    if (error) console.error("grant_match_purchase failed", error);
+  }
+}
+
 async function handleWebhook(req: Request, env: PaddleEnv) {
   const event = await verifyWebhook(req, env);
   switch (event.eventType) {
@@ -129,6 +168,9 @@ async function handleWebhook(req: Request, env: PaddleEnv) {
       break;
     case EventName.SubscriptionCanceled:
       await handleSubscriptionCanceled(event.data, env);
+      break;
+    case EventName.TransactionCompleted:
+      await handleTransactionCompleted(event.data, env);
       break;
     default:
       console.log("Unhandled event:", event.eventType);
