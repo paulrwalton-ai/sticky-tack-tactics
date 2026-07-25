@@ -309,6 +309,36 @@ export type Database = {
         }
         Relationships: []
       }
+      payment_grants: {
+        Row: {
+          created_at: string
+          environment: string
+          kind: string
+          owner_id: string
+          paddle_transaction_id: string
+          quantity: number
+          tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Insert: {
+          created_at?: string
+          environment?: string
+          kind: string
+          owner_id: string
+          paddle_transaction_id: string
+          quantity?: number
+          tier: Database["public"]["Enums"]["plan_tier"]
+        }
+        Update: {
+          created_at?: string
+          environment?: string
+          kind?: string
+          owner_id?: string
+          paddle_transaction_id?: string
+          quantity?: number
+          tier?: Database["public"]["Enums"]["plan_tier"]
+        }
+        Relationships: []
+      }
       player_parents: {
         Row: {
           created_at: string
@@ -735,6 +765,18 @@ export type Database = {
           code: string
           player_code: string
         }[]
+      }
+      grant_match_purchase: {
+        Args: {
+          _env: string
+          _kind: string
+          _owner: string
+          _quantity: number
+          _season_start?: string
+          _tier: Database["public"]["Enums"]["plan_tier"]
+          _transaction_id: string
+        }
+        Returns: string
       }
       has_active_subscription: {
         Args: { check_env?: string; user_uuid: string }
