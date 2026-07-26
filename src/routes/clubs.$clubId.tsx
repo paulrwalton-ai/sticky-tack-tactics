@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Copy, Trash2, ChevronRight, Plus } from "lucide-react";
+import { Copy, Trash2, ChevronRight, Plus, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/clubs/$clubId")({
