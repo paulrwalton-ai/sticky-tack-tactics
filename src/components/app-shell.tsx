@@ -2,7 +2,7 @@ import { Link, useNavigate } from "@tanstack/react-router";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { useEffect, type ReactNode } from "react";
-import { LogOut, Users, Calendar, Shield, Building2, CreditCard } from "lucide-react";
+import { LogOut, Users, Calendar, Shield, Building2, CreditCard, UserCog } from "lucide-react";
 import benchdLogo from "@/assets/benchd-logo.png";
 import { SiteFooter } from "@/components/site-footer";
 
