@@ -529,14 +529,20 @@ function SuperAdminPage() {
           <Card className="p-4">
             <h2 className="mb-3 font-semibold">Individual accounts ({individualProfiles.length})</h2>
             <div className="space-y-2">
-              {individualProfiles.map((p) => {
+              {individualProfiles.filter((p) => matchesSearch(p.id)).map((p) => {
                 const u = authUsers.find((a) => a.id === p.id);
                 return (
-                  <div key={p.id} className="flex items-center gap-2 rounded border p-2">
+                  <div key={p.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
                     <span className="flex-1 font-medium">
                       {p.display_name || "(no name)"}
                       <span className="ml-2 text-xs text-muted-foreground">{u?.email}</span>
                     </span>
+                    <Badge variant="secondary">{planFor(p.id)}</Badge>
+                    {u?.email && (
+                      <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
+                        <Mail className="mr-1 h-3 w-3" /> Reset password
+                      </Button>
+                    )}
                     <Button size="sm" variant="ghost" onClick={() => u && openEditUser(u)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -550,12 +556,47 @@ function SuperAdminPage() {
           </Card>
         </TabsContent>
 
+        {/* PARENTS */}
+        <TabsContent value="parents" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">Parent accounts ({parentLinks.length} links)</h2>
+            <div className="space-y-2">
+              {parentLinks.filter((l) => matchesSearch(l.user_id)).map((l) => {
+                const u = authUsers.find((a) => a.id === l.user_id);
+                const prof = profileById.get(l.user_id);
+                const player = players.find((p) => p.id === l.player_id);
+                const team = player ? teams.find((t) => t.id === player.team_id) : undefined;
+                const club = team?.club_id ? clubs.find((c) => c.id === team.club_id) : undefined;
+                return (
+                  <div key={l.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
+                    <div className="flex-1">
+                      <div className="font-medium">{prof?.display_name || u?.email || "(unknown)"}</div>
+                      <div className="text-xs text-muted-foreground">{u?.email}</div>
+                    </div>
+                    <Badge variant="outline">
+                      {player?.name ?? "—"} · {team?.name ?? "—"} · {club?.name ?? "No club"}
+                    </Badge>
+                    {u?.email && (
+                      <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
+                        <Mail className="mr-1 h-3 w-3" /> Reset password
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+              {parentLinks.length === 0 && (
+                <p className="text-sm text-muted-foreground">No parent links yet.</p>
+              )}
+            </div>
+          </Card>
+        </TabsContent>
+
         {/* USERS */}
         <TabsContent value="users" className="mt-4">
           <Card className="p-4">
             <h2 className="mb-3 font-semibold">All users ({authUsers.length})</h2>
             <div className="space-y-2">
-              {authUsers.map((u) => {
+              {authUsers.filter((u) => matchesSearch(u.id)).map((u) => {
                 const prof = profileById.get(u.id);
                 return (
                   <div key={u.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
@@ -564,6 +605,7 @@ function SuperAdminPage() {
                       <div className="text-xs text-muted-foreground">{u.email}</div>
                     </div>
                     <Badge variant="outline">{prof?.account_type ?? "—"}</Badge>
+                    <Badge variant="secondary">{planFor(u.id)}</Badge>
                     <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
                       <Mail className="mr-1 h-3 w-3" /> Reset email
                     </Button>
@@ -579,6 +621,7 @@ function SuperAdminPage() {
             </div>
           </Card>
         </TabsContent>
+
       </Tabs>
 
       <Dialog open={!!editUser} onOpenChange={(o) => !o && setEditUser(null)}>
