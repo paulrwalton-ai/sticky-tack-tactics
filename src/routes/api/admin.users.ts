@@ -7,34 +7,97 @@ type Action =
   | { action: "update_email"; user_id: string; email: string }
   | { action: "update_password"; user_id: string; password: string }
   | { action: "send_password_reset"; email: string }
-  | { action: "delete_user"; user_id: string };
+  | { action: "delete_user"; user_id: string }
+  | { action: "club_directory"; club_id: string }
+  | { action: "club_send_reset"; club_id: string; user_id: string };
 
-async function requireAdmin(request: Request): Promise<{ ok: true; userId: string } | { ok: false; res: Response }> {
+async function getCaller(request: Request) {
   const auth = request.headers.get("authorization");
-  if (!auth?.startsWith("Bearer ")) {
-    return { ok: false, res: new Response("Unauthorized", { status: 401 }) };
-  }
+  if (!auth?.startsWith("Bearer ")) return null;
   const token = auth.slice(7);
   const url = process.env.SUPABASE_URL!;
   const anon = process.env.SUPABASE_PUBLISHABLE_KEY || process.env.SUPABASE_ANON_KEY!;
   const userClient = createClient(url, anon, {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
-  const { data: userData, error } = await userClient.auth.getUser();
-  if (error || !userData.user) {
-    return { ok: false, res: new Response("Unauthorized", { status: 401 }) };
-  }
-  const { data: roleRow } = await supabaseAdmin
+  const { data, error } = await userClient.auth.getUser();
+  if (error || !data.user) return null;
+  return data.user;
+}
+
+async function isSuperAdmin(userId: string) {
+  const { data } = await supabaseAdmin
     .from("user_roles")
     .select("role")
-    .eq("user_id", userData.user.id)
+    .eq("user_id", userId)
     .eq("role", "admin")
     .maybeSingle();
-  if (!roleRow) {
+  return !!data;
+}
+
+async function isClubAdmin(clubId: string, userId: string) {
+  const { data: club } = await supabaseAdmin
+    .from("clubs")
+    .select("owner_id")
+    .eq("id", clubId)
+    .maybeSingle();
+  if (club?.owner_id === userId) return true;
+  const { data: member } = await supabaseAdmin
+    .from("club_members")
+    .select("id")
+    .eq("club_id", clubId)
+    .eq("user_id", userId)
+    .eq("role", "admin")
+    .maybeSingle();
+  return !!member;
+}
+
+/** Every user id connected to a club: staff members plus parents of its players. */
+async function clubPeople(clubId: string) {
+  const { data: members } = await supabaseAdmin
+    .from("club_members")
+    .select("id,user_id,role")
+    .eq("club_id", clubId);
+
+  const { data: teams } = await supabaseAdmin
+    .from("teams")
+    .select("id,name")
+    .eq("club_id", clubId);
+  const teamIds = (teams ?? []).map((t) => t.id);
+
+  let players: { id: string; name: string; team_id: string }[] = [];
+  if (teamIds.length > 0) {
+    const { data } = await supabaseAdmin
+      .from("players")
+      .select("id,name,team_id")
+      .in("team_id", teamIds);
+    players = (data ?? []) as any;
+  }
+  const playerIds = players.map((p) => p.id);
+
+  let links: { id: string; user_id: string; player_id: string }[] = [];
+  if (playerIds.length > 0) {
+    const { data } = await supabaseAdmin
+      .from("player_parents")
+      .select("id,user_id,player_id")
+      .in("player_id", playerIds);
+    links = (data ?? []) as any;
+  }
+
+  return { members: members ?? [], teams: teams ?? [], players, links };
+}
+
+async function requireAdmin(request: Request): Promise<{ ok: true; userId: string } | { ok: false; res: Response }> {
+  const user = await getCaller(request);
+  if (!user) {
+    return { ok: false, res: new Response("Unauthorized", { status: 401 }) };
+  }
+  if (!(await isSuperAdmin(user.id))) {
     return { ok: false, res: new Response("Forbidden", { status: 403 }) };
   }
-  return { ok: true, userId: userData.user.id };
+  return { ok: true, userId: user.id };
 }
+
 
 export const Route = createFileRoute("/api/admin/users")({
   server: {
