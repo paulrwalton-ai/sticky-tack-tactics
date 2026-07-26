@@ -66,6 +66,24 @@ interface AuthUser {
   created_at: string;
   last_sign_in_at: string | null;
 }
+interface SeasonPassRow {
+  owner_id: string;
+  tier: string;
+  ends_at: string;
+  matches_allowed: number;
+  matches_used: number;
+}
+interface CreditRow {
+  owner_id: string;
+  tier: string;
+  balance: number;
+}
+interface ParentLink {
+  id: string;
+  user_id: string;
+  player_id: string;
+}
+
 
 async function adminApi(action: string, payload: Record<string, unknown> = {}) {
   const { data: sessionData } = await supabase.auth.getSession();
