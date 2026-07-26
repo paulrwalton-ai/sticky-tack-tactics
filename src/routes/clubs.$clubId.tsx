@@ -120,10 +120,31 @@ function ClubPage() {
     setTeams((t as any) ?? []);
   }
 
+  async function loadDirectory() {
+    try {
+      const d = await clubAdminApi("club_directory", { club_id: clubId });
+      setDirectory(d);
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+
+  async function sendMemberReset(userId: string) {
+    try {
+      await clubAdminApi("club_send_reset", { club_id: clubId, user_id: userId });
+      toast.success("Password reset email sent");
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+
+  useEffect(() => {
+    if (isAdmin) loadDirectory();
+  }, [isAdmin, clubId]);
 
   useEffect(() => {
     load();
-  }, [clubId]);
+
 
   async function changeRole(memberId: string, role: ClubRole) {
     const { error } = await supabase.from("club_members").update({ role }).eq("id", memberId);
