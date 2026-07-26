@@ -1,73 +1,55 @@
-## What changes
+## Goal
 
-Today the app sells three recurring subscriptions (Starter free, Pro $9/mo, Club $29/mo) with limits enforced in the database. The new model is **one-off purchases**: match credits and season passes. That is a different billing shape, so the catalogue, the entitlement checks and the billing page all get rebuilt.
+Three layers of account administration:
 
----
+1. **Super admin** — full visibility of clubs, teams, individuals, parents and their plans, plus password resets for anyone.
+2. **Club admin** — same abilities scoped to their own club (coaches, team managers, parents).
+3. **Individual** — self-service password reset and a full account reset guarded by an emailed verification code.
 
-## The three plans
+## 1. Super admin panel (rebuild of `/super-admin`)
 
-### Free — local only, no account data stored
-- Register up to **2 players** (name + number), stored in the browser only.
-- **No field layout / no game board.** Each player gets a page with a **position dropdown** and a row of **stat buttons** (kick, handball, mark, tackle, goal, behind, possession).
-- **Start / stop buttons per quarter**, with a running clock.
-- With 2 players registered and both playing: a toggle for **split screen** (both side by side) or **swipe** between player pages once the match starts.
-- Nothing is written to the database. On match end, **export a PDF**. Closing the tab loses the data — with a clear warning before that can happen.
+New **Overview** tab with counts (clubs, teams, individuals, parents, active passes/credits) and a global search box that filters every tab.
 
-### Pro — one team
-- **$15 per match**, or **$200 for a season pass**.
-- 1 team, up to **40 players**.
-- Full game planning board for coaches.
-- Team managers: quarter start/stop, game day info, team and opponent scoring.
-- **Invite players/parents.** Invitees use the free-style stat entry, but their entries link to the team's statistics.
-- Managers can **edit** any statistic; edits are not visible in the parent/player view.
-- Statistics saved for the season.
+Improved tabs:
+- **Clubs** — each club expands to show its teams, members with roles, and the parents linked to players in that club. Shows the club's current plan (season pass tier / match credits / matches remaining).
+- **Individuals** — one row per user: name, email, account type, plan tier (season pass, credits, or free), teams owned, players linked as a parent, last sign-in. Actions: send password reset, edit, delete.
+- **Parents** — dedicated tab listing parent accounts, the players they're linked to, and the club each player belongs to. Action: send password reset, unlink a player.
+- **Teams / Players** — kept as-is with the search filter applied.
 
-### Club — many teams
-- Club admin assigns coaches to teams; coaches get the game board and position assignment for their teams. Team managers get Pro-level access to their own team.
-- Team-count tiers:
-  - **2-5 teams** — $30 per match or $400 season pass
-  - **6-10 teams** — $45 per match or $700 season pass
-  - **11-20 teams** — **season pass only, $1000** (no per-match option)
-  - **More than 20 teams** — **"Contact us"** button (email enquiry, no checkout)
-- Statistics saved for the season, plus **scoring analysis broken down by team formation** — how the score moved across each lineup change.
-- **Planned rotations**: coaches queue position changes in advance and set timers so the board prompts them at the right moment.
+Plan data comes from the existing `season_passes` / `match_credits` tables, fetched for all owners in one query.
 
----
+## 2. Club administrator management
 
-## Season passes
+On the club page (`/clubs/$clubId`), a **People** section visible only to club admins:
+- Lists members (coach / team manager / member) with email, role dropdown, remove.
+- Lists parents linked to players in the club, with the player name and the ability to disable parent stat entry.
+- A "Send password reset" button on each row.
 
-- At purchase, the buyer **chooses a season start date**. The checkout screen explains: *"Your season pass covers 20 matches from this date. Start it early to include preseason — any matches beyond 20 (such as finals) can be bought at the per-match rate."*
-- The pass tracks **matches used out of 20**. The billing page shows the remaining count.
-- When the 20 are used up, the team can **buy extra matches at the per-match rate** for their tier. This applies to Club tiers too, including 11-20 teams — the season pass is the only way *in* at that tier, but top-up matches are still available once it's active.
-- **Pro** can likewise buy additional match credits at $15 any time, whether or not they hold a season pass.
-- Passes do not auto-renew. Near the end of a pass (low match count or approaching a year from the start date) the app prompts to renew.
+Club admins send reset emails only — they never set or view passwords. Enforced server-side: a new admin endpoint verifies the caller is an admin of the club that the target user belongs to before sending a reset.
 
----
+## 3. Individual account self-service
 
-## Sequencing
+New **Account** page reachable from the header menu:
+- **Change password** — current password confirmation then new password.
+- **Reset my account** — destructive flow:
+  1. Warning screen listing exactly what will be removed (teams, players, matches, stats, club memberships, parent links) and what is kept (login and any purchased season passes / match credits).
+  2. "Send verification code" emails a 6-digit code valid for 15 minutes.
+  3. User enters the code; on success the account data is wiped server-side and they land on a fresh onboarding screen.
 
-Three phases, each testable on its own.
+Codes are single-use, rate limited (max 5 per hour per user), and verified server-side — never checked in the browser.
 
-**Phase 1 — Free experience.** New local-only match tracker: 2 players, position dropdown, stat buttons, quarter timer, split/swipe, PDF export. No billing, no database. Testable immediately.
+## 4. Email setup
 
-**Phase 2 — Billing rebuild.** Replace subscription products with match-credit and season-pass products, add the season start-date step, rewrite purchase handling to grant credits/passes, and rebuild the pricing and billing pages around the new tiers (including the "Contact us" path for 20+ teams).
+Branded app emails are not yet configured on this project, so the verification code needs a sender domain first. Once the domain is set up I'll add the email infrastructure and a branded "Confirm account reset" template matching the Bench'd look.
 
-**Phase 3 — Pro & Club features.** 40-player teams, invite flow for players/parents with linked-but-editable stats, coach assignment, 20-team club support, formation-based scoring analysis, and planned rotations with timers.
-
----
+<presentation-actions>
+<presentation-open-email-setup>Set up email domain</presentation-open-email-setup>
+</presentation-actions>
 
 ## Technical notes
 
-- **Free tier** becomes a standalone route holding all state in memory plus `localStorage`, reusing the existing PDF export helper. No account required.
-- **Entitlements** move from `subscriptions` (recurring rows) to two new tables: match credits (balance per owner, decremented when a match starts) and season passes (owner, tier, start date, 20-match allowance, matches used). The existing `current_tier` function and the cap-enforcing database triggers are rewritten against these.
-- **Starting a match** checks in order: active season pass with matches remaining → match credit balance → otherwise prompt to purchase.
-- **Payments**: new one-time products for each price point (Pro match / Pro season / Club tier match / Club tier season). The season start date rides along with the purchase so the pass can be dated correctly. The existing plan-switching and customer-portal logic is subscription-specific and gets retired.
-- **Stat attribution**: `stat_events` already carries a `source` column separating parent from club entries — the Pro invite flow builds on that, adding a manager-edit path hidden from the parent view.
-- **Formation analysis** derives from existing rotation records joined against score events, so no new capture is needed during a match — only the analysis view.
-- Any existing subscribers need a migration path onto the new model; I'd confirm how to handle them before Phase 2 ships.
-
----
-
-## Open item
-
-- The "Contact us" enquiry for 20+ teams — which email address should it go to?
+- Migration: `account_reset_codes` table (user_id, code hash, expires_at, consumed_at, attempts) with service-role-only grants and RLS enabled; no client access.
+- Server functions in `src/utils/account.functions.ts`: `requestAccountResetCode`, `confirmAccountReset` (both `requireSupabaseAuth`). Reset deletes owned teams/players/matches/stats, `club_members` rows and `player_parents` rows for the caller, resets their `profiles` row to un-onboarded, and deliberately leaves `season_passes` / `match_credits` / `payment_grants` untouched.
+- Extend `src/routes/api/admin.users.ts` with a `send_password_reset_scoped` action: allows a super admin unconditionally, or a club admin when `is_club_admin(club_id, caller)` is true and the target is a member of that club (or a parent of a player in that club).
+- New `useAdminOverview` hook batching the super admin queries; plan derivation reuses the logic in `src/hooks/useEntitlement.ts` extracted into a shared helper.
+- Email template `src/lib/email-templates/account-reset-code.tsx` registered in the templates registry after infrastructure setup.
