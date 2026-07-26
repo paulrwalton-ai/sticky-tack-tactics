@@ -46,6 +46,38 @@ interface Team {
   colour: string | null;
 }
 
+interface DirectoryMember {
+  id: string;
+  user_id: string;
+  role: ClubRole;
+  display_name: string | null;
+  email: string | null;
+}
+interface DirectoryParent {
+  id: string;
+  user_id: string;
+  player_id: string;
+  player_name: string;
+  team_name: string;
+  display_name: string | null;
+  email: string | null;
+}
+
+async function clubAdminApi(action: string, payload: Record<string, unknown>) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  const res = await fetch("/api/admin/users", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Request failed (${res.status})`);
+  return res.json();
+}
+
 function ClubPage() {
   const { clubId } = Route.useParams();
   const { user, clubs } = useAuth();
@@ -56,12 +88,17 @@ function ClubPage() {
   const [tAge, setTAge] = useState("");
   const [tGender, setTGender] = useState("");
   const [tColour, setTColour] = useState("");
+  const [directory, setDirectory] = useState<{
+    members: DirectoryMember[];
+    parents: DirectoryParent[];
+  } | null>(null);
 
   const myMembership = clubs.find((c) => c.club_id === clubId);
   const isAdmin = !!myMembership && (myMembership.isOwner || myMembership.role === "admin");
   const canCreateTeam =
     !!myMembership &&
     (isAdmin || myMembership.role === "coach" || myMembership.role === "team_manager");
+
 
   async function load() {
     const [{ data: c }, { data: codes }, { data: m }, { data: t }] = await Promise.all([
