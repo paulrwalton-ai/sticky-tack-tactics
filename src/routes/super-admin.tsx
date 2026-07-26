@@ -151,10 +151,37 @@ function SuperAdminPage() {
     try {
       const { users } = await adminApi("list");
       setAuthUsers(users);
+      const ov = await adminApi("overview");
+      setPasses(ov.passes ?? []);
+      setCredits(ov.credits ?? []);
+      setParentLinks(ov.parent_links ?? []);
     } catch (e: any) {
       toast.error(e.message);
     }
   }
+
+  const today = new Date().toISOString().slice(0, 10);
+  function planFor(userId: string): string {
+    const activePass = passes.find(
+      (p) => p.owner_id === userId && p.ends_at >= today && p.matches_used < p.matches_allowed,
+    );
+    if (activePass)
+      return `Season pass (${activePass.tier}) · ${activePass.matches_allowed - activePass.matches_used} matches left`;
+    const credit = credits.filter((c) => c.owner_id === userId && c.balance > 0);
+    if (credit.length > 0)
+      return `Match credits · ${credit.reduce((n, c) => n + c.balance, 0)} left`;
+    if (parentLinks.some((l) => l.user_id === userId)) return "Parent (free)";
+    return "Free";
+  }
+
+  function matchesSearch(userId: string) {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const email = authUsers.find((u) => u.id === userId)?.email ?? "";
+    const name = profiles.find((p) => p.id === userId)?.display_name ?? "";
+    return email.toLowerCase().includes(q) || name.toLowerCase().includes(q);
+  }
+
 
   useEffect(() => {
     if (isAdmin) loadAll();
