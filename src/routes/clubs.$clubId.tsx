@@ -144,6 +144,9 @@ function ClubPage() {
 
   useEffect(() => {
     load();
+  }, [clubId]);
+
+
 
 
   async function changeRole(memberId: string, role: ClubRole) {
