@@ -14,12 +14,12 @@ export const Route = createFileRoute("/pricing")({
       {
         name: "description",
         content:
-          "Pay per match or buy a season pass. Free tracker for two players; Pro from $15 a match; club plans for 2 to 20 teams.",
+          "Pay per round or buy a season pass. Free tracker for two players; Pro from $15 a round; club plans for 2 to 20 teams.",
       },
       { property: "og:title", content: "Pricing — Bench'd" },
       {
         property: "og:description",
-        content: "Pay per match or buy a season pass. Free tracker for two players.",
+        content: "Pay per round or buy a season pass. Free tracker for two players.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -33,7 +33,7 @@ const FREE_FEATURES = [
   "Position dropdown and stat buttons",
   "Quarter start/stop timer",
   "Split screen or swipe between players",
-  "Export a PDF at the end of the match",
+  "Export a PDF at the end of the round",
   "Nothing is saved to an account",
 ];
 
@@ -55,7 +55,7 @@ function PricingPage() {
         <div className="text-center">
           <h1 className="text-3xl font-bold">Plans &amp; pricing</h1>
           <p className="mt-2 text-muted-foreground">
-            Pay for the matches you play, or buy a season pass. All prices in AUD.
+            Pay for the rounds you play, or buy a season pass. All prices in AUD.
           </p>
         </div>
 
@@ -88,17 +88,17 @@ function PricingPage() {
             <h2 className="text-lg font-semibold">How paid plans work</h2>
             <ul className="mt-3 flex-1 space-y-3 text-sm text-muted-foreground">
               <li>
-                <strong className="text-foreground">Per match</strong> — buy one match at a
-                time. A match is deducted when you start it.
+                <strong className="text-foreground">Per round</strong> — buy one round at a
+                time. A round is deducted when you start it.
               </li>
               <li>
                 <strong className="text-foreground">Season pass</strong> — covers{" "}
-                {SEASON_MATCHES} matches from a start date you choose. Start it early to
+                {SEASON_MATCHES} rounds from a start date you choose. Start it early to
                 include preseason.
               </li>
               <li>
                 <strong className="text-foreground">Finals and extras</strong> — once the{" "}
-                {SEASON_MATCHES} are used, buy more matches at the per-match rate for your
+                {SEASON_MATCHES} are used, buy more rounds at the per-round rate for your
                 tier.
               </li>
               <li>
@@ -121,7 +121,7 @@ function PricingPage() {
                     <span className="text-3xl font-bold">{plan.seasonAmount}</span>
                     <span className="text-sm text-muted-foreground"> / season</span>
                     <p className="mt-1 text-xs text-muted-foreground">
-                      Season pass only. Extra matches {plan.matchAmount} each once your pass
+                      Season pass only. Extra rounds {plan.matchAmount} each once your pass
                       is active.
                     </p>
                   </div>
@@ -129,11 +129,11 @@ function PricingPage() {
                   <div>
                     <div>
                       <span className="text-3xl font-bold">{plan.matchAmount}</span>
-                      <span className="text-sm text-muted-foreground"> / match</span>
+                      <span className="text-sm text-muted-foreground"> / round</span>
                     </div>
                     <div className="mt-1 text-sm text-muted-foreground">
                       or <strong className="text-foreground">{plan.seasonAmount}</strong> for
-                      a {SEASON_MATCHES}-match season pass
+                      a {SEASON_MATCHES}-round season pass
                     </div>
                   </div>
                 )}
