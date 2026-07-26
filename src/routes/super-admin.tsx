@@ -115,6 +115,11 @@ function SuperAdminPage() {
   const [clubMembers, setClubMembers] = useState<ClubMember[]>([]);
   const [expandedClubs, setExpandedClubs] = useState<Set<string>>(new Set());
   const [addMemberUserId, setAddMemberUserId] = useState<Record<string, string>>({});
+  const [passes, setPasses] = useState<SeasonPassRow[]>([]);
+  const [credits, setCredits] = useState<CreditRow[]>([]);
+  const [parentLinks, setParentLinks] = useState<ParentLink[]>([]);
+  const [search, setSearch] = useState("");
+
 
   const [editUser, setEditUser] = useState<{ id: string; email: string; display_name: string; account_type: "individual" | "club"; club_id: string | null } | null>(null);
   const [newEmail, setNewEmail] = useState("");
