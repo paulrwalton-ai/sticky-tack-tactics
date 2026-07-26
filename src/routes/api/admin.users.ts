@@ -103,9 +103,6 @@ export const Route = createFileRoute("/api/admin/users")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const gate = await requireAdmin(request);
-        if (!gate.ok) return gate.res;
-
         let body: Action;
         try {
           body = (await request.json()) as Action;
@@ -113,7 +110,76 @@ export const Route = createFileRoute("/api/admin/users")({
           return new Response("Invalid JSON", { status: 400 });
         }
 
+        // Club-scoped actions: allowed for super admins and admins of that club.
+        if (body.action === "club_directory" || body.action === "club_send_reset") {
+          const caller = await getCaller(request);
+          if (!caller) return new Response("Unauthorized", { status: 401 });
+          const allowed =
+            (await isSuperAdmin(caller.id)) || (await isClubAdmin(body.club_id, caller.id));
+          if (!allowed) return new Response("Forbidden", { status: 403 });
+
+          try {
+            const { members, teams, players, links } = await clubPeople(body.club_id);
+            const userIds = Array.from(
+              new Set([...members.map((m) => m.user_id), ...links.map((l) => l.user_id)]),
+            );
+            const { data: listed } = await supabaseAdmin.auth.admin.listUsers({ perPage: 200 });
+            const emailById = new Map(
+              (listed?.users ?? []).map((u) => [u.id, u.email ?? null] as const),
+            );
+
+            if (body.action === "club_send_reset") {
+              if (!userIds.includes(body.user_id)) {
+                return new Response("That user isn't part of this club", { status: 403 });
+              }
+              const email = emailById.get(body.user_id);
+              if (!email) return new Response("No email for that user", { status: 400 });
+              const origin = new URL(request.url).origin;
+              const { error } = await supabaseAdmin.auth.resetPasswordForEmail(email, {
+                redirectTo: `${origin}/reset-password`,
+              });
+              if (error) throw error;
+              return Response.json({ ok: true });
+            }
+
+            const { data: profs } = await supabaseAdmin
+              .from("profiles")
+              .select("id,display_name")
+              .in("id", userIds.length > 0 ? userIds : ["00000000-0000-0000-0000-000000000000"]);
+            const nameById = new Map((profs ?? []).map((p) => [p.id, p.display_name]));
+            const teamById = new Map(teams.map((t) => [t.id, t.name]));
+
+            return Response.json({
+              members: members.map((m) => ({
+                id: m.id,
+                user_id: m.user_id,
+                role: m.role,
+                display_name: nameById.get(m.user_id) ?? null,
+                email: emailById.get(m.user_id) ?? null,
+              })),
+              parents: links.map((l) => {
+                const player = players.find((p) => p.id === l.player_id);
+                return {
+                  id: l.id,
+                  user_id: l.user_id,
+                  player_id: l.player_id,
+                  player_name: player?.name ?? "—",
+                  team_name: player ? (teamById.get(player.team_id) ?? "—") : "—",
+                  display_name: nameById.get(l.user_id) ?? null,
+                  email: emailById.get(l.user_id) ?? null,
+                };
+              }),
+            });
+          } catch (e: any) {
+            return new Response(e?.message ?? "Server error", { status: 500 });
+          }
+        }
+
+        const gate = await requireAdmin(request);
+        if (!gate.ok) return gate.res;
+
         try {
+
           if (body.action === "list") {
             const { data, error } = await supabaseAdmin.auth.admin.listUsers({ perPage: 200 });
             if (error) throw error;
