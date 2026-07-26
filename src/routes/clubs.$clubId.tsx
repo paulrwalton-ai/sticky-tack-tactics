@@ -262,10 +262,17 @@ function ClubPage() {
           <p className="text-sm text-muted-foreground">No members yet.</p>
         ) : (
           <div className="space-y-2">
-            {members.map((m) => (
-              <div key={m.id} className="flex items-center gap-2 rounded border p-2">
+            {members.map((m) => {
+              const dir = directory?.members.find((d) => d.user_id === m.user_id);
+              return (
+              <div key={m.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
                 <span className="flex-1 text-sm font-medium">
-                  {m.profile?.display_name || m.user_id.slice(0, 8)}
+                  {m.profile?.display_name || dir?.display_name || m.user_id.slice(0, 8)}
+                  {dir?.email && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {dir.email}
+                    </span>
+                  )}
                   {m.user_id === club.owner_id && (
                     <Badge variant="secondary" className="ml-2">Owner</Badge>
                   )}
@@ -283,16 +290,59 @@ function ClubPage() {
                 ) : (
                   <Badge variant="outline">{m.role}</Badge>
                 )}
+                {isAdmin && (
+                  <Button variant="outline" size="sm" onClick={() => sendMemberReset(m.user_id)}>
+                    <Mail className="mr-1 h-3 w-3" /> Reset password
+                  </Button>
+                )}
                 {isAdmin && m.user_id !== club.owner_id && (
                   <Button variant="ghost" size="icon" onClick={() => removeMember(m.id)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
+
+      {isAdmin && (
+        <Card className="mb-4 p-4">
+          <h2 className="mb-1 font-semibold">Parents &amp; players</h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            Individuals linked to a player in this club.
+          </p>
+          {!directory ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : directory.parents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No parents linked yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {directory.parents.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
+                  <span className="flex-1 text-sm font-medium">
+                    {p.display_name || p.email || p.user_id.slice(0, 8)}
+                    {p.email && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {p.email}
+                      </span>
+                    )}
+                  </span>
+                  <Badge variant="outline">
+                    {p.player_name} · {p.team_name}
+                  </Badge>
+                  <Button variant="outline" size="sm" onClick={() => sendMemberReset(p.user_id)}>
+                    <Mail className="mr-1 h-3 w-3" /> Reset password
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+
 
       {canCreateTeam && (
         <Card className="mb-4 p-4">
