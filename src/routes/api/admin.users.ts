@@ -4,6 +4,8 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 
 type Action =
   | { action: "list" }
+  | { action: "overview" }
+
   | { action: "update_email"; user_id: string; email: string }
   | { action: "update_password"; user_id: string; password: string }
   | { action: "send_password_reset"; email: string }
