@@ -53,6 +53,11 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 <CreditCard className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Plans</span>
               </Link>
             </Button>
+            <Button asChild variant="ghost" size="sm">
+              <Link to="/account">
+                <UserCog className="h-4 w-4" /> <span className="hidden sm:inline ml-1">Account</span>
+              </Link>
+            </Button>
             {isAdmin && (
               <Button asChild variant="ghost" size="sm">
                 <Link to="/super-admin">
@@ -60,6 +65,7 @@ export function AppShell({ children, title }: { children: ReactNode; title?: str
                 </Link>
               </Button>
             )}
+
             <Button variant="ghost" size="sm" onClick={() => signOut()}>
               <LogOut className="h-4 w-4" />
             </Button>
