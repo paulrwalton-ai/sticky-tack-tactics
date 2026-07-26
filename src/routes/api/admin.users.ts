@@ -192,6 +192,21 @@ export const Route = createFileRoute("/api/admin/users")({
               })),
             });
           }
+          if (body.action === "overview") {
+            const [{ data: passes }, { data: credits }, { data: links }] = await Promise.all([
+              supabaseAdmin
+                .from("season_passes")
+                .select("owner_id,tier,ends_at,matches_allowed,matches_used"),
+              supabaseAdmin.from("match_credits").select("owner_id,tier,balance"),
+              supabaseAdmin.from("player_parents").select("id,user_id,player_id"),
+            ]);
+            return Response.json({
+              passes: passes ?? [],
+              credits: credits ?? [],
+              parent_links: links ?? [],
+            });
+          }
+
           if (body.action === "update_email") {
             const { error } = await supabaseAdmin.auth.admin.updateUserById(body.user_id, {
               email: body.email,
