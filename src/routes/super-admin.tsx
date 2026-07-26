@@ -66,6 +66,24 @@ interface AuthUser {
   created_at: string;
   last_sign_in_at: string | null;
 }
+interface SeasonPassRow {
+  owner_id: string;
+  tier: string;
+  ends_at: string;
+  matches_allowed: number;
+  matches_used: number;
+}
+interface CreditRow {
+  owner_id: string;
+  tier: string;
+  balance: number;
+}
+interface ParentLink {
+  id: string;
+  user_id: string;
+  player_id: string;
+}
+
 
 async function adminApi(action: string, payload: Record<string, unknown> = {}) {
   const { data: sessionData } = await supabase.auth.getSession();
@@ -97,6 +115,11 @@ function SuperAdminPage() {
   const [clubMembers, setClubMembers] = useState<ClubMember[]>([]);
   const [expandedClubs, setExpandedClubs] = useState<Set<string>>(new Set());
   const [addMemberUserId, setAddMemberUserId] = useState<Record<string, string>>({});
+  const [passes, setPasses] = useState<SeasonPassRow[]>([]);
+  const [credits, setCredits] = useState<CreditRow[]>([]);
+  const [parentLinks, setParentLinks] = useState<ParentLink[]>([]);
+  const [search, setSearch] = useState("");
+
 
   const [editUser, setEditUser] = useState<{ id: string; email: string; display_name: string; account_type: "individual" | "club"; club_id: string | null } | null>(null);
   const [newEmail, setNewEmail] = useState("");
@@ -128,10 +151,37 @@ function SuperAdminPage() {
     try {
       const { users } = await adminApi("list");
       setAuthUsers(users);
+      const ov = await adminApi("overview");
+      setPasses(ov.passes ?? []);
+      setCredits(ov.credits ?? []);
+      setParentLinks(ov.parent_links ?? []);
     } catch (e: any) {
       toast.error(e.message);
     }
   }
+
+  const today = new Date().toISOString().slice(0, 10);
+  function planFor(userId: string): string {
+    const activePass = passes.find(
+      (p) => p.owner_id === userId && p.ends_at >= today && p.matches_used < p.matches_allowed,
+    );
+    if (activePass)
+      return `Season pass (${activePass.tier}) · ${activePass.matches_allowed - activePass.matches_used} matches left`;
+    const credit = credits.filter((c) => c.owner_id === userId && c.balance > 0);
+    if (credit.length > 0)
+      return `Match credits · ${credit.reduce((n, c) => n + c.balance, 0)} left`;
+    if (parentLinks.some((l) => l.user_id === userId)) return "Parent (free)";
+    return "Free";
+  }
+
+  function matchesSearch(userId: string) {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    const email = authUsers.find((u) => u.id === userId)?.email ?? "";
+    const name = profiles.find((p) => p.id === userId)?.display_name ?? "";
+    return email.toLowerCase().includes(q) || name.toLowerCase().includes(q);
+  }
+
 
   useEffect(() => {
     if (isAdmin) loadAll();
@@ -287,14 +337,25 @@ function SuperAdminPage() {
         <Shield className="h-4 w-4" /> Manage clubs, teams, players, and user accounts.
       </div>
 
+      <div className="mb-4">
+        <Input
+          placeholder="Search people by name or email…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="max-w-sm"
+        />
+      </div>
+
       <Tabs defaultValue="clubs">
         <TabsList>
           <TabsTrigger value="clubs">Clubs</TabsTrigger>
           <TabsTrigger value="teams">Teams</TabsTrigger>
           <TabsTrigger value="players">Players</TabsTrigger>
           <TabsTrigger value="individuals">Individuals</TabsTrigger>
+          <TabsTrigger value="parents">Parents</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
         </TabsList>
+
 
         {/* CLUBS */}
         <TabsContent value="clubs" className="mt-4">
@@ -468,14 +529,20 @@ function SuperAdminPage() {
           <Card className="p-4">
             <h2 className="mb-3 font-semibold">Individual accounts ({individualProfiles.length})</h2>
             <div className="space-y-2">
-              {individualProfiles.map((p) => {
+              {individualProfiles.filter((p) => matchesSearch(p.id)).map((p) => {
                 const u = authUsers.find((a) => a.id === p.id);
                 return (
-                  <div key={p.id} className="flex items-center gap-2 rounded border p-2">
+                  <div key={p.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
                     <span className="flex-1 font-medium">
                       {p.display_name || "(no name)"}
                       <span className="ml-2 text-xs text-muted-foreground">{u?.email}</span>
                     </span>
+                    <Badge variant="secondary">{planFor(p.id)}</Badge>
+                    {u?.email && (
+                      <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
+                        <Mail className="mr-1 h-3 w-3" /> Reset password
+                      </Button>
+                    )}
                     <Button size="sm" variant="ghost" onClick={() => u && openEditUser(u)}>
                       <Pencil className="h-4 w-4" />
                     </Button>
@@ -489,12 +556,47 @@ function SuperAdminPage() {
           </Card>
         </TabsContent>
 
+        {/* PARENTS */}
+        <TabsContent value="parents" className="mt-4">
+          <Card className="p-4">
+            <h2 className="mb-3 font-semibold">Parent accounts ({parentLinks.length} links)</h2>
+            <div className="space-y-2">
+              {parentLinks.filter((l) => matchesSearch(l.user_id)).map((l) => {
+                const u = authUsers.find((a) => a.id === l.user_id);
+                const prof = profileById.get(l.user_id);
+                const player = players.find((p) => p.id === l.player_id);
+                const team = player ? teams.find((t) => t.id === player.team_id) : undefined;
+                const club = team?.club_id ? clubs.find((c) => c.id === team.club_id) : undefined;
+                return (
+                  <div key={l.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
+                    <div className="flex-1">
+                      <div className="font-medium">{prof?.display_name || u?.email || "(unknown)"}</div>
+                      <div className="text-xs text-muted-foreground">{u?.email}</div>
+                    </div>
+                    <Badge variant="outline">
+                      {player?.name ?? "—"} · {team?.name ?? "—"} · {club?.name ?? "No club"}
+                    </Badge>
+                    {u?.email && (
+                      <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
+                        <Mail className="mr-1 h-3 w-3" /> Reset password
+                      </Button>
+                    )}
+                  </div>
+                );
+              })}
+              {parentLinks.length === 0 && (
+                <p className="text-sm text-muted-foreground">No parent links yet.</p>
+              )}
+            </div>
+          </Card>
+        </TabsContent>
+
         {/* USERS */}
         <TabsContent value="users" className="mt-4">
           <Card className="p-4">
             <h2 className="mb-3 font-semibold">All users ({authUsers.length})</h2>
             <div className="space-y-2">
-              {authUsers.map((u) => {
+              {authUsers.filter((u) => matchesSearch(u.id)).map((u) => {
                 const prof = profileById.get(u.id);
                 return (
                   <div key={u.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
@@ -503,6 +605,7 @@ function SuperAdminPage() {
                       <div className="text-xs text-muted-foreground">{u.email}</div>
                     </div>
                     <Badge variant="outline">{prof?.account_type ?? "—"}</Badge>
+                    <Badge variant="secondary">{planFor(u.id)}</Badge>
                     <Button size="sm" variant="outline" onClick={() => sendReset(u.email)}>
                       <Mail className="mr-1 h-3 w-3" /> Reset email
                     </Button>
@@ -518,6 +621,7 @@ function SuperAdminPage() {
             </div>
           </Card>
         </TabsContent>
+
       </Tabs>
 
       <Dialog open={!!editUser} onOpenChange={(o) => !o && setEditUser(null)}>

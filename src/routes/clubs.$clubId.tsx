@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Copy, Trash2, ChevronRight, Plus } from "lucide-react";
+import { Copy, Trash2, ChevronRight, Plus, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 export const Route = createFileRoute("/clubs/$clubId")({
@@ -46,6 +46,38 @@ interface Team {
   colour: string | null;
 }
 
+interface DirectoryMember {
+  id: string;
+  user_id: string;
+  role: ClubRole;
+  display_name: string | null;
+  email: string | null;
+}
+interface DirectoryParent {
+  id: string;
+  user_id: string;
+  player_id: string;
+  player_name: string;
+  team_name: string;
+  display_name: string | null;
+  email: string | null;
+}
+
+async function clubAdminApi(action: string, payload: Record<string, unknown>) {
+  const { data: sessionData } = await supabase.auth.getSession();
+  const token = sessionData.session?.access_token;
+  const res = await fetch("/api/admin/users", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: JSON.stringify({ action, ...payload }),
+  });
+  if (!res.ok) throw new Error((await res.text()) || `Request failed (${res.status})`);
+  return res.json();
+}
+
 function ClubPage() {
   const { clubId } = Route.useParams();
   const { user, clubs } = useAuth();
@@ -56,12 +88,17 @@ function ClubPage() {
   const [tAge, setTAge] = useState("");
   const [tGender, setTGender] = useState("");
   const [tColour, setTColour] = useState("");
+  const [directory, setDirectory] = useState<{
+    members: DirectoryMember[];
+    parents: DirectoryParent[];
+  } | null>(null);
 
   const myMembership = clubs.find((c) => c.club_id === clubId);
   const isAdmin = !!myMembership && (myMembership.isOwner || myMembership.role === "admin");
   const canCreateTeam =
     !!myMembership &&
     (isAdmin || myMembership.role === "coach" || myMembership.role === "team_manager");
+
 
   async function load() {
     const [{ data: c }, { data: codes }, { data: m }, { data: t }] = await Promise.all([
@@ -83,10 +120,34 @@ function ClubPage() {
     setTeams((t as any) ?? []);
   }
 
+  async function loadDirectory() {
+    try {
+      const d = await clubAdminApi("club_directory", { club_id: clubId });
+      setDirectory(d);
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+
+  async function sendMemberReset(userId: string) {
+    try {
+      await clubAdminApi("club_send_reset", { club_id: clubId, user_id: userId });
+      toast.success("Password reset email sent");
+    } catch (e: any) {
+      toast.error(e.message);
+    }
+  }
+
+  useEffect(() => {
+    if (isAdmin) loadDirectory();
+  }, [isAdmin, clubId]);
 
   useEffect(() => {
     load();
   }, [clubId]);
+
+
+
 
   async function changeRole(memberId: string, role: ClubRole) {
     const { error } = await supabase.from("club_members").update({ role }).eq("id", memberId);
@@ -201,10 +262,17 @@ function ClubPage() {
           <p className="text-sm text-muted-foreground">No members yet.</p>
         ) : (
           <div className="space-y-2">
-            {members.map((m) => (
-              <div key={m.id} className="flex items-center gap-2 rounded border p-2">
+            {members.map((m) => {
+              const dir = directory?.members.find((d) => d.user_id === m.user_id);
+              return (
+              <div key={m.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
                 <span className="flex-1 text-sm font-medium">
-                  {m.profile?.display_name || m.user_id.slice(0, 8)}
+                  {m.profile?.display_name || dir?.display_name || m.user_id.slice(0, 8)}
+                  {dir?.email && (
+                    <span className="ml-2 text-xs font-normal text-muted-foreground">
+                      {dir.email}
+                    </span>
+                  )}
                   {m.user_id === club.owner_id && (
                     <Badge variant="secondary" className="ml-2">Owner</Badge>
                   )}
@@ -222,16 +290,59 @@ function ClubPage() {
                 ) : (
                   <Badge variant="outline">{m.role}</Badge>
                 )}
+                {isAdmin && (
+                  <Button variant="outline" size="sm" onClick={() => sendMemberReset(m.user_id)}>
+                    <Mail className="mr-1 h-3 w-3" /> Reset password
+                  </Button>
+                )}
                 {isAdmin && m.user_id !== club.owner_id && (
                   <Button variant="ghost" size="icon" onClick={() => removeMember(m.id)}>
                     <Trash2 className="h-4 w-4 text-destructive" />
                   </Button>
                 )}
               </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </Card>
+
+      {isAdmin && (
+        <Card className="mb-4 p-4">
+          <h2 className="mb-1 font-semibold">Parents &amp; players</h2>
+          <p className="mb-3 text-xs text-muted-foreground">
+            Individuals linked to a player in this club.
+          </p>
+          {!directory ? (
+            <p className="text-sm text-muted-foreground">Loading…</p>
+          ) : directory.parents.length === 0 ? (
+            <p className="text-sm text-muted-foreground">No parents linked yet.</p>
+          ) : (
+            <div className="space-y-2">
+              {directory.parents.map((p) => (
+                <div key={p.id} className="flex flex-wrap items-center gap-2 rounded border p-2">
+                  <span className="flex-1 text-sm font-medium">
+                    {p.display_name || p.email || p.user_id.slice(0, 8)}
+                    {p.email && (
+                      <span className="ml-2 text-xs font-normal text-muted-foreground">
+                        {p.email}
+                      </span>
+                    )}
+                  </span>
+                  <Badge variant="outline">
+                    {p.player_name} · {p.team_name}
+                  </Badge>
+                  <Button variant="outline" size="sm" onClick={() => sendMemberReset(p.user_id)}>
+                    <Mail className="mr-1 h-3 w-3" /> Reset password
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      )}
+
+
 
       {canCreateTeam && (
         <Card className="mb-4 p-4">
