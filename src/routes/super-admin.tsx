@@ -337,14 +337,25 @@ function SuperAdminPage() {
         <Shield className="h-4 w-4" /> Manage clubs, teams, players, and user accounts.
       </div>
 
+      <div className="mb-4">
+        <Input
+          placeholder="Search people by name or email…"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="max-w-sm"
+        />
+      </div>
+
       <Tabs defaultValue="clubs">
         <TabsList>
           <TabsTrigger value="clubs">Clubs</TabsTrigger>
           <TabsTrigger value="teams">Teams</TabsTrigger>
           <TabsTrigger value="players">Players</TabsTrigger>
           <TabsTrigger value="individuals">Individuals</TabsTrigger>
+          <TabsTrigger value="parents">Parents</TabsTrigger>
           <TabsTrigger value="users">Users</TabsTrigger>
         </TabsList>
+
 
         {/* CLUBS */}
         <TabsContent value="clubs" className="mt-4">
