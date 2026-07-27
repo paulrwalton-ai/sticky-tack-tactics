@@ -102,7 +102,16 @@ function LiveMatch() {
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem("benchd:playerDisplayMode", displayMode);
   }, [displayMode]);
-  const { canTeamScore, tier } = useSubscription();
+  const { canTeamScore, tier, isParent, loading: subLoading } = useSubscription();
+  const navigate = useNavigate();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
+  // Parents never get the game board — they only record stats.
+  useEffect(() => {
+    if (!subLoading && isParent) {
+      navigate({ to: "/matches/$matchId/stats", params: { matchId }, replace: true });
+    }
+  }, [subLoading, isParent, matchId, navigate]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
