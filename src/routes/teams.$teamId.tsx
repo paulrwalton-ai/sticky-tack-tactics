@@ -186,6 +186,7 @@ function TeamDetail() {
           )
         )}
       </Card>
+      )}
 
       {players.length === 0 ? (
         <p className="text-muted-foreground">No players yet.</p>
