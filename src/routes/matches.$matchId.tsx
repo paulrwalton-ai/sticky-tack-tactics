@@ -15,6 +15,16 @@ import { DrawOverlay } from "@/components/draw-overlay";
 import { PlayerStints } from "@/components/player-stints";
 import { useSubscription } from "@/hooks/useSubscription";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   DndContext,
   PointerSensor,
   TouchSensor,
