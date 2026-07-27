@@ -173,6 +173,7 @@ function LiveMatch() {
     );
   }
 
+  if (subLoading || isParent) return <AppShell title="Match"><p>Loading…</p></AppShell>;
   if (!match) return <AppShell title="Match"><p>Loading…</p></AppShell>;
 
   const liveAdd =
