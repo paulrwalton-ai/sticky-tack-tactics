@@ -35,7 +35,7 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 
-export const Route = createFileRoute("/matches/$matchId")({
+export const Route = createFileRoute("/matches/$matchId/")({
   component: LiveMatch,
 });
 
