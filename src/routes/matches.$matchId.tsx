@@ -502,10 +502,21 @@ function LiveMatch() {
                 <Play className="h-4 w-4" />
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={endQuarter}>
+            <Button size="sm" variant="outline" onClick={endQuarter} title="End quarter">
               <SkipForward className="h-4 w-4" />
             </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => setConfirmEnd(true)}
+              disabled={match.status === "completed"}
+              title="End game"
+            >
+              <Flag className="h-4 w-4" />
+              <span className="ml-1 hidden sm:inline">End game</span>
+            </Button>
           </div>
+
         </div>
 
         {!canScore ? (
