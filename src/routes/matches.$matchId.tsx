@@ -251,6 +251,23 @@ function LiveMatch() {
     load();
   }
 
+  async function endGame() {
+    if (match!.timer_running) await pauseTimer();
+    const { error } = await supabase
+      .from("matches")
+      .update({ status: "completed", timer_running: false })
+      .eq("id", matchId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setConfirmEnd(false);
+    toast.success("Game ended");
+    load();
+  }
+
+
+
   async function adjScore(side: "team" | "opp", kind: "goal" | "behind", delta: number) {
     const field =
       side === "team"
