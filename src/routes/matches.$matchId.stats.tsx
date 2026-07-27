@@ -126,9 +126,15 @@ function StatsPortal() {
   return (
     <AppShell title="Stats portal">
       <div className="mb-3 flex items-center justify-between text-sm">
-        <Link to="/matches/$matchId" params={{ matchId }} className="text-muted-foreground hover:underline">
-          ← Match view
-        </Link>
+        {isParent ? (
+          <Link to="/my-players" className="text-muted-foreground hover:underline">
+            ← My players
+          </Link>
+        ) : (
+          <Link to="/matches/$matchId" params={{ matchId }} className="text-muted-foreground hover:underline">
+            ← Match view
+          </Link>
+        )}
         <div className="flex items-center gap-2">
           <VoiceCommandButton players={voicePlayers} onActions={applyVoice} allow={["add_stat"]} />
           <Badge>Q{match.current_quarter}</Badge>

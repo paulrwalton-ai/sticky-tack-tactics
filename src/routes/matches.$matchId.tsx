@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { AppShell } from "@/components/app-shell";
 import { supabase } from "@/integrations/supabase/client";
@@ -14,6 +14,16 @@ import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command
 import { DrawOverlay } from "@/components/draw-overlay";
 import { PlayerStints } from "@/components/player-stints";
 import { useSubscription } from "@/hooks/useSubscription";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   DndContext,
   PointerSensor,
@@ -92,7 +102,16 @@ function LiveMatch() {
   useEffect(() => {
     if (typeof window !== "undefined") localStorage.setItem("benchd:playerDisplayMode", displayMode);
   }, [displayMode]);
-  const { canTeamScore, tier } = useSubscription();
+  const { canTeamScore, tier, isParent, loading: subLoading } = useSubscription();
+  const navigate = useNavigate();
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
+  // Parents never get the game board — they only record stats.
+  useEffect(() => {
+    if (!subLoading && isParent) {
+      navigate({ to: "/matches/$matchId/stats", params: { matchId }, replace: true });
+    }
+  }, [subLoading, isParent, matchId, navigate]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
@@ -154,6 +173,7 @@ function LiveMatch() {
     );
   }
 
+  if (subLoading || isParent) return <AppShell title="Match"><p>Loading…</p></AppShell>;
   if (!match) return <AppShell title="Match"><p>Loading…</p></AppShell>;
 
   const liveAdd =
@@ -230,6 +250,23 @@ function LiveMatch() {
     }
     load();
   }
+
+  async function endGame() {
+    if (match!.timer_running) await pauseTimer();
+    const { error } = await supabase
+      .from("matches")
+      .update({ status: "completed", timer_running: false })
+      .eq("id", matchId);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    setConfirmEnd(false);
+    toast.success("Game ended");
+    load();
+  }
+
+
 
   async function adjScore(side: "team" | "opp", kind: "goal" | "behind", delta: number) {
     const field =
@@ -465,10 +502,21 @@ function LiveMatch() {
                 <Play className="h-4 w-4" />
               </Button>
             )}
-            <Button size="sm" variant="outline" onClick={endQuarter}>
+            <Button size="sm" variant="outline" onClick={endQuarter} title="End quarter">
               <SkipForward className="h-4 w-4" />
             </Button>
+            <Button
+              size="sm"
+              variant="destructive"
+              onClick={() => setConfirmEnd(true)}
+              disabled={match.status === "completed"}
+              title="End game"
+            >
+              <Flag className="h-4 w-4" />
+              <span className="ml-1 hidden sm:inline">End game</span>
+            </Button>
           </div>
+
         </div>
 
         {!canScore ? (
@@ -670,6 +718,22 @@ function LiveMatch() {
           )}
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={confirmEnd} onOpenChange={setConfirmEnd}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>End this game?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This marks the match as complete and stops the clock. You won't be able to run the
+              game board for this match again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction onClick={endGame}>End game</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       {match.status === "completed" && (
         <Card className="mt-4 p-4 text-center">

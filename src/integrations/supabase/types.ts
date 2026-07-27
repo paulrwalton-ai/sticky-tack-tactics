@@ -752,6 +752,7 @@ export type Database = {
     }
     Functions: {
       can_access_team: { Args: { _team_id: string }; Returns: boolean }
+      can_manage_team: { Args: { _team_id: string }; Returns: boolean }
       club_code_taken: { Args: { _code: string }; Returns: boolean }
       consume_match_entitlement: {
         Args: { _env?: string; _match_id: string }
