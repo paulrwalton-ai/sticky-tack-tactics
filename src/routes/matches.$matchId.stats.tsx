@@ -41,6 +41,26 @@ function StatsPortal() {
   const [match, setMatch] = useState<any>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [stats, setStats] = useState<Record<string, Record<StatType, number>>>({});
+  const [myPlayerIds, setMyPlayerIds] = useState<string[] | null>(null);
+
+  useEffect(() => {
+    if (!isParent) {
+      setMyPlayerIds(null);
+      return;
+    }
+    (async () => {
+      const { data: u } = await supabase.auth.getUser();
+      if (!u.user) return;
+      const { data } = await supabase.from("player_parents").select("player_id").eq("user_id", u.user.id);
+      setMyPlayerIds((data ?? []).map((r: any) => r.player_id));
+    })();
+  }, [isParent]);
+
+  const canEdit = useCallback(
+    (playerId: string) => !isParent || (myPlayerIds ?? []).includes(playerId),
+    [isParent, myPlayerIds]
+  );
+
 
   const load = useCallback(async () => {
     const [{ data: m }, { data: mp }, { data: ev }] = await Promise.all([
