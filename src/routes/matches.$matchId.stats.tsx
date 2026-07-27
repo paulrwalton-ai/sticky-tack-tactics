@@ -96,6 +96,11 @@ function StatsPortal() {
       toast.error("Stats unlock at match start time");
       return;
     }
+    if (!canEdit(playerId)) {
+      toast.error("You can only record stats for your linked players");
+      return;
+    }
+
     setStats((s) => {
       const cur = { ...(s[playerId] ?? {}) } as Record<StatType, number>;
       cur[stat] = (cur[stat] ?? 0) + 1;
