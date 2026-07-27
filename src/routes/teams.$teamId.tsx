@@ -38,7 +38,7 @@ interface TeamMeta {
 function TeamDetail() {
   const { teamId } = Route.useParams();
   const { accountType, clubs } = useAuth();
-  const { tier, playerLimit, inExportGrace } = useSubscription();
+  const { tier, playerLimit, inExportGrace, isParent } = useSubscription();
   const canExport = tier === "pro" || tier === "club" || inExportGrace;
 
 
@@ -156,6 +156,7 @@ function TeamDetail() {
         </Card>
       )}
 
+      {!isParent && (
       <Card className="mb-4 p-4">
         <h2 className="mb-3 font-semibold">Add player</h2>
         <form onSubmit={addPlayer} className="grid gap-2 sm:grid-cols-[80px_1fr_160px_auto]">
@@ -185,6 +186,7 @@ function TeamDetail() {
           )
         )}
       </Card>
+      )}
 
       {players.length === 0 ? (
         <p className="text-muted-foreground">No players yet.</p>
@@ -245,9 +247,11 @@ function TeamDetail() {
                   </Button>
                 )}
 
-                <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
+                {!isParent && (
+                  <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                )}
               </Card>
             );
           })}
