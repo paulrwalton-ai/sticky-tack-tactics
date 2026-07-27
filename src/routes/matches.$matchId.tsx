@@ -719,6 +719,22 @@ function LiveMatch() {
         </SheetContent>
       </Sheet>
 
+      <AlertDialog open={confirmEnd} onOpenChange={setConfirmEnd}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>End this game?</AlertDialogTitle>
+            <AlertDialogDescription>
+              This marks the match as complete and stops the clock. You won't be able to run the
+              game board for this match again.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Keep playing</AlertDialogCancel>
+            <AlertDialogAction onClick={endGame}>End game</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
       {match.status === "completed" && (
         <Card className="mt-4 p-4 text-center">
           <Flag className="mx-auto h-6 w-6 text-primary" />
