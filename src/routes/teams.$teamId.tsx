@@ -156,6 +156,7 @@ function TeamDetail() {
         </Card>
       )}
 
+      {!isParent && (
       <Card className="mb-4 p-4">
         <h2 className="mb-3 font-semibold">Add player</h2>
         <form onSubmit={addPlayer} className="grid gap-2 sm:grid-cols-[80px_1fr_160px_auto]">
