@@ -195,6 +195,7 @@ function StatsPortal() {
 
         {rows.map((r) => {
           const s = stats[r.player_id] ?? ({} as any);
+          const editable = canEdit(r.player_id);
           return (
             <Card key={r.id} className="p-2">
               <div className="mb-1.5 flex items-center gap-2">
@@ -211,18 +212,22 @@ function StatsPortal() {
                   G{s.goal ?? 0} · B{s.behind ?? 0}
                 </div>
               </div>
-              <div className="grid grid-cols-7 gap-1">
+              <div className={`grid grid-cols-7 gap-1 ${editable ? "" : "opacity-50"}`}>
                 {BUTTONS.map((b) => (
                   <button
                     key={b.key}
+                    disabled={!editable}
+                    title={editable ? undefined : "View only — not your linked player"}
                     onClick={() => tap(r.player_id, b.key)}
-                    className={`flex flex-col items-center justify-center rounded-md py-2 text-xs font-bold active:scale-95 transition-transform ${b.cls}`}
+                    className={`flex flex-col items-center justify-center rounded-md py-2 text-xs font-bold transition-transform ${editable ? "active:scale-95" : "cursor-not-allowed"} ${b.cls}`}
                   >
                     <span>{b.label}</span>
                     <span className="text-[10px] font-mono opacity-90">{s[b.key] ?? 0}</span>
                   </button>
                 ))}
               </div>
+            </Card>
+
             </Card>
           );
         })}
