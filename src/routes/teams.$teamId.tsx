@@ -245,9 +245,11 @@ function TeamDetail() {
                   </Button>
                 )}
 
-                <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
-                  <Trash2 className="h-4 w-4 text-destructive" />
-                </Button>
+                {!isParent && (
+                  <Button variant="ghost" size="icon" onClick={() => removePlayer(p.id)}>
+                    <Trash2 className="h-4 w-4 text-destructive" />
+                  </Button>
+                )}
               </Card>
             );
           })}
