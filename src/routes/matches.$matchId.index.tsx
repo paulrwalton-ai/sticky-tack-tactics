@@ -475,6 +475,9 @@ function LiveMatch() {
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/stats" params={{ matchId }}>Stats portal</Link>
           </Button>
+          <Button asChild size="sm" variant="outline">
+            <Link to="/matches/$matchId/video" params={{ matchId }}>Video</Link>
+          </Button>
           <Badge variant={match.status === "completed" ? "secondary" : "default"}>
             {match.status}
           </Badge>

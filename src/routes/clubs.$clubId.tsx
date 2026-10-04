@@ -17,6 +17,7 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { Copy, Trash2, ChevronRight, Plus, Mail } from "lucide-react";
 import { toast } from "sonner";
+import { ClubVideoReview } from "@/components/club-video-review";
 
 export const Route = createFileRoute("/clubs/$clubId")({
   component: ClubPage,
@@ -363,6 +364,8 @@ function ClubPage() {
           </form>
         </Card>
       )}
+
+      <ClubVideoReview teamIds={teams.map((t) => t.id)} />
 
       <Card className="p-4">
         <h2 className="mb-3 font-semibold">Teams</h2>
