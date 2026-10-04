@@ -30,6 +30,7 @@ import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
 import { Route as MatchesNewRouteImport } from './routes/matches.new'
 import { Route as ClubsClubIdRouteImport } from './routes/clubs.$clubId'
 import { Route as MatchesMatchIdIndexRouteImport } from './routes/matches.$matchId.index'
+import { Route as MatchesMatchIdVideoRouteImport } from './routes/matches.$matchId.video'
 import { Route as MatchesMatchIdSummaryRouteImport } from './routes/matches.$matchId.summary'
 import { Route as MatchesMatchIdStatsRouteImport } from './routes/matches.$matchId.stats'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin.users'
@@ -140,6 +141,11 @@ const MatchesMatchIdIndexRoute = MatchesMatchIdIndexRouteImport.update({
   path: '/matches/$matchId/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MatchesMatchIdVideoRoute = MatchesMatchIdVideoRouteImport.update({
+  id: '/matches/$matchId/video',
+  path: '/matches/$matchId/video',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MatchesMatchIdSummaryRoute = MatchesMatchIdSummaryRouteImport.update({
   id: '/matches/$matchId/summary',
   path: '/matches/$matchId/summary',
@@ -186,6 +192,7 @@ export interface FileRoutesByFullPath {
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
+  '/matches/$matchId/video': typeof MatchesMatchIdVideoRoute
   '/matches/$matchId/': typeof MatchesMatchIdIndexRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -213,6 +220,7 @@ export interface FileRoutesByTo {
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
+  '/matches/$matchId/video': typeof MatchesMatchIdVideoRoute
   '/matches/$matchId': typeof MatchesMatchIdIndexRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -241,6 +249,7 @@ export interface FileRoutesById {
   '/api/admin/users': typeof ApiAdminUsersRoute
   '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
+  '/matches/$matchId/video': typeof MatchesMatchIdVideoRoute
   '/matches/$matchId/': typeof MatchesMatchIdIndexRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
 }
@@ -270,6 +279,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
+    | '/matches/$matchId/video'
     | '/matches/$matchId/'
     | '/api/public/payments/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -297,6 +307,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
+    | '/matches/$matchId/video'
     | '/matches/$matchId'
     | '/api/public/payments/webhook'
   id:
@@ -324,6 +335,7 @@ export interface FileRouteTypes {
     | '/api/admin/users'
     | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
+    | '/matches/$matchId/video'
     | '/matches/$matchId/'
     | '/api/public/payments/webhook'
   fileRoutesById: FileRoutesById
@@ -352,6 +364,7 @@ export interface RootRouteChildren {
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   MatchesMatchIdStatsRoute: typeof MatchesMatchIdStatsRoute
   MatchesMatchIdSummaryRoute: typeof MatchesMatchIdSummaryRoute
+  MatchesMatchIdVideoRoute: typeof MatchesMatchIdVideoRoute
   MatchesMatchIdIndexRoute: typeof MatchesMatchIdIndexRoute
   ApiPublicPaymentsWebhookRoute: typeof ApiPublicPaymentsWebhookRoute
 }
@@ -505,6 +518,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchesMatchIdIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/matches/$matchId/video': {
+      id: '/matches/$matchId/video'
+      path: '/matches/$matchId/video'
+      fullPath: '/matches/$matchId/video'
+      preLoaderRoute: typeof MatchesMatchIdVideoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/matches/$matchId/summary': {
       id: '/matches/$matchId/summary'
       path: '/matches/$matchId/summary'
@@ -560,6 +580,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   MatchesMatchIdStatsRoute: MatchesMatchIdStatsRoute,
   MatchesMatchIdSummaryRoute: MatchesMatchIdSummaryRoute,
+  MatchesMatchIdVideoRoute: MatchesMatchIdVideoRoute,
   MatchesMatchIdIndexRoute: MatchesMatchIdIndexRoute,
   ApiPublicPaymentsWebhookRoute: ApiPublicPaymentsWebhookRoute,
 }

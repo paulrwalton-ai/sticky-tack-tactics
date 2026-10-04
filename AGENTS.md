@@ -1,0 +1,1 @@
+- Match video tags are stored as normal stat_events rows (video_id/video_seconds set) so the board, summary and PDFs need no separate data path.
