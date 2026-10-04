@@ -205,6 +205,50 @@ export type Database = {
           },
         ]
       }
+      match_videos: {
+        Row: {
+          created_at: string
+          duration_seconds: number | null
+          file_name: string | null
+          id: string
+          match_id: string
+          quarter_offsets: Json
+          status: string
+          storage_path: string
+          uploaded_by: string
+        }
+        Insert: {
+          created_at?: string
+          duration_seconds?: number | null
+          file_name?: string | null
+          id?: string
+          match_id: string
+          quarter_offsets?: Json
+          status?: string
+          storage_path: string
+          uploaded_by?: string
+        }
+        Update: {
+          created_at?: string
+          duration_seconds?: number | null
+          file_name?: string | null
+          id?: string
+          match_id?: string
+          quarter_offsets?: Json
+          status?: string
+          storage_path?: string
+          uploaded_by?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_videos_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       matches: {
         Row: {
           created_at: string
@@ -549,7 +593,9 @@ export type Database = {
       stat_events: {
         Row: {
           created_at: string
+          created_by: string | null
           delta: number
+          edited_by: string | null
           game_clock_seconds: number
           id: string
           match_id: string
@@ -557,10 +603,15 @@ export type Database = {
           quarter: number
           source: string
           stat: Database["public"]["Enums"]["stat_type"]
+          updated_at: string | null
+          video_id: string | null
+          video_seconds: number | null
         }
         Insert: {
           created_at?: string
+          created_by?: string | null
           delta?: number
+          edited_by?: string | null
           game_clock_seconds?: number
           id?: string
           match_id: string
@@ -568,10 +619,15 @@ export type Database = {
           quarter?: number
           source?: string
           stat: Database["public"]["Enums"]["stat_type"]
+          updated_at?: string | null
+          video_id?: string | null
+          video_seconds?: number | null
         }
         Update: {
           created_at?: string
+          created_by?: string | null
           delta?: number
+          edited_by?: string | null
           game_clock_seconds?: number
           id?: string
           match_id?: string
@@ -579,6 +635,9 @@ export type Database = {
           quarter?: number
           source?: string
           stat?: Database["public"]["Enums"]["stat_type"]
+          updated_at?: string | null
+          video_id?: string | null
+          video_seconds?: number | null
         }
         Relationships: [
           {
@@ -593,6 +652,13 @@ export type Database = {
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "stat_events_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "match_videos"
             referencedColumns: ["id"]
           },
         ]
