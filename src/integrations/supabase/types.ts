@@ -82,6 +82,100 @@ export type Database = {
         }
         Relationships: []
       }
+      coach_assistant_settings: {
+        Row: {
+          audio_alerts: boolean
+          bench_enabled: boolean
+          bench_limit_seconds: number
+          enabled: boolean
+          instructions_text: string | null
+          notes_enabled: boolean
+          rules: Json
+          screen_alerts: boolean
+          snapshots_enabled: boolean
+          team_id: string
+          timers_enabled: boolean
+          updated_at: string
+        }
+        Insert: {
+          audio_alerts?: boolean
+          bench_enabled?: boolean
+          bench_limit_seconds?: number
+          enabled?: boolean
+          instructions_text?: string | null
+          notes_enabled?: boolean
+          rules?: Json
+          screen_alerts?: boolean
+          snapshots_enabled?: boolean
+          team_id: string
+          timers_enabled?: boolean
+          updated_at?: string
+        }
+        Update: {
+          audio_alerts?: boolean
+          bench_enabled?: boolean
+          bench_limit_seconds?: number
+          enabled?: boolean
+          instructions_text?: string | null
+          notes_enabled?: boolean
+          rules?: Json
+          screen_alerts?: boolean
+          snapshots_enabled?: boolean
+          team_id?: string
+          timers_enabled?: boolean
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_assistant_settings_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      coach_notes: {
+        Row: {
+          created_at: string
+          created_by: string
+          game_clock_seconds: number
+          id: string
+          match_id: string
+          quarter: number
+          source: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string
+          game_clock_seconds?: number
+          id?: string
+          match_id: string
+          quarter?: number
+          source?: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string
+          game_clock_seconds?: number
+          id?: string
+          match_id?: string
+          quarter?: number
+          source?: string
+          text?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "coach_notes_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_credits: {
         Row: {
           balance: number
@@ -544,6 +638,50 @@ export type Database = {
             columns: ["player_id"]
             isOneToOne: false
             referencedRelation: "players"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      score_snapshots: {
+        Row: {
+          bench: string[]
+          created_at: string
+          field: Json
+          game_clock_seconds: number
+          id: string
+          kind: string
+          match_id: string
+          quarter: number
+          side: string
+        }
+        Insert: {
+          bench?: string[]
+          created_at?: string
+          field?: Json
+          game_clock_seconds?: number
+          id?: string
+          kind: string
+          match_id: string
+          quarter: number
+          side: string
+        }
+        Update: {
+          bench?: string[]
+          created_at?: string
+          field?: Json
+          game_clock_seconds?: number
+          id?: string
+          kind?: string
+          match_id?: string
+          quarter?: number
+          side?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "score_snapshots_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
             referencedColumns: ["id"]
           },
         ]
