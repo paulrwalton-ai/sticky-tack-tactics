@@ -106,6 +106,7 @@ function Summary() {
           </TableBody>
         </Table>
       </Card>
+      <CoachNotes matchId={matchId} />
     </AppShell>
   );
 }
