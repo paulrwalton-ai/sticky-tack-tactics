@@ -8,7 +8,8 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { FIELD_POSITIONS, positionLabel } from "@/lib/positions";
-import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil, Bot, Settings } from "lucide-react";
+import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil, ChevronDown, ChevronRight, Settings } from "lucide-react";
+import { CoachHatIcon } from "@/components/coach-assistant/coach-hat-icon";
 import { Switch } from "@/components/ui/switch";
 import { CoachAssistantPanel } from "@/components/coach-assistant/panel";
 import { AssistantSettingsSheet } from "@/components/coach-assistant/settings-sheet";
@@ -40,6 +41,14 @@ import {
 } from "@dnd-kit/core";
 
 export const Route = createFileRoute("/matches/$matchId/")({
+  head: () => ({ meta: [
+    { title: "Match Board | Bench'd" },
+    { name: "description", content: "Manage match positions, field time, scores and coach notes with Bench'd." },
+    { property: "og:title", content: "Match Board | Bench'd" },
+    { property: "og:description", content: "Manage match positions, field time, scores and coach notes with Bench'd." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary" },
+  ] }),
   component: LiveMatch,
 });
 
@@ -111,6 +120,10 @@ function LiveMatch() {
   const [confirmEnd, setConfirmEnd] = useState(false);
   const assistant = useAssistantSettings(match?.team_id);
   const [assistantSettingsOpen, setAssistantSettingsOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(true);
+  const [assistantOpen, setAssistantOpen] = useState(true);
+  const [positionsOpen, setPositionsOpen] = useState(false);
+  useEffect(() => setPositionsOpen(false), [openPlayer]);
 
   // Parents never get the game board — they only record stats.
   useEffect(() => {
@@ -450,11 +463,17 @@ function LiveMatch() {
 
   return (
     <AppShell>
-      <div className="mb-3 flex justify-between text-sm">
+      <div className="mb-3 flex items-center justify-between text-sm">
         <Link to="/matches" className="text-muted-foreground hover:underline">
           ← Matches
         </Link>
-        <div className="flex items-center gap-2">
+        <Button size="sm" variant="ghost" onClick={() => setMenuOpen((v) => !v)} aria-expanded={menuOpen} aria-controls="match-menu" aria-label={menuOpen ? "Hide match menu" : "Show match menu"} title={menuOpen ? "Hide match menu" : "Show match menu"}>
+          {menuOpen ? <ChevronDown className="h-4 w-4" /> : <ChevronRight className="h-4 w-4" />}
+          Menu
+        </Button>
+      </div>
+      <div id="match-menu" hidden={!menuOpen} className="mb-3 space-y-2">
+        <div className="flex items-center gap-1.5">
           <VoiceCommandButton
             players={mps.map((m) => ({
               player_id: m.player_id,
@@ -489,12 +508,14 @@ function LiveMatch() {
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/stats" params={{ matchId }}>Stats portal</Link>
           </Button>
+        </div>
+        <div className="flex items-center gap-1.5">
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/video" params={{ matchId }}>Video</Link>
           </Button>
           {assistant.settings && (
             <div className="flex items-center gap-1 rounded-md border px-2 py-1">
-              <Bot className="h-4 w-4" />
+              <CoachHatIcon className="h-4 w-4" />
               <span className="hidden text-xs sm:inline">Assistant</span>
               <Switch
                 checked={assistant.settings.enabled}
@@ -570,6 +591,11 @@ function LiveMatch() {
 
       {assistant.settings?.enabled && (
         <div className="mb-4 -mt-1">
+          <Button size="sm" variant="outline" onClick={() => setAssistantOpen((v) => !v)} aria-expanded={assistantOpen} aria-controls="coach-assistant-panel" aria-label={assistantOpen ? "Hide coach assistant" : "Show coach assistant"} title={assistantOpen ? "Hide coach assistant" : "Show coach assistant"}>
+            <CoachHatIcon className="h-5 w-5" />
+            {assistantOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+          </Button>
+          <div id="coach-assistant-panel" hidden={!assistantOpen}>
           <CoachAssistantPanel
             settings={assistant.settings}
             matchId={matchId}
@@ -579,6 +605,7 @@ function LiveMatch() {
             quarterLength={match.quarter_length_seconds}
             players={mps}
           />
+          </div>
         </div>
       )}
       {assistant.settings && (
@@ -673,20 +700,23 @@ function LiveMatch() {
                   {openMp.player.name}
                 </SheetTitle>
               </SheetHeader>
-              <div className="mt-2 grid grid-cols-2 gap-2 text-sm">
-                <div className="rounded bg-muted p-2">
-                  <div className="text-muted-foreground">Position</div>
-                  <div className="font-medium">
+              <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-2 text-sm">
+                <Button variant="outline" className="h-auto min-w-0 justify-between gap-1 px-2 py-2 text-left" onClick={() => setPositionsOpen((v) => !v)} aria-expanded={positionsOpen} aria-controls="player-positions">
+                  <span className="min-w-0 whitespace-normal text-xs font-medium">
                     {openMp.location === "field" ? positionLabel(openMp.position_key) : "Bench"}
-                  </div>
-                </div>
-                <div className="rounded bg-muted p-2">
-                  <div className="text-muted-foreground">Time on field</div>
+                  </span>
+                  {positionsOpen ? <ChevronDown className="h-3 w-3 shrink-0" /> : <ChevronRight className="h-3 w-3 shrink-0" />}
+                </Button>
+                <div className="text-center">
+                  <div className="text-[10px] text-muted-foreground">Time on field</div>
                   <div className="font-mono font-medium">{fmt(timeOn(openMp))}</div>
                 </div>
+                <Button variant="secondary" size="sm" className="px-2 text-xs" disabled={openMp.location === "bench"} onClick={async () => { await movePlayer(openMp.id, "bench"); }}>
+                  Send to bench
+                </Button>
               </div>
 
-              <div className="mt-4">
+              <div id="player-positions" hidden={!positionsOpen} className="mt-4">
                 <div className="mb-2 text-xs font-semibold uppercase text-muted-foreground">
                   Move to position
                 </div>
@@ -706,6 +736,7 @@ function LiveMatch() {
                         disabled={isCurrent}
                         onClick={async () => {
                           await movePlayer(openMp.id, pos.key);
+                           setPositionsOpen(false);
                         }}
                       >
                         <span className="font-semibold">{pos.short}</span>
@@ -716,17 +747,6 @@ function LiveMatch() {
                     );
                   })}
                 </div>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  className="mt-2 w-full"
-                  disabled={openMp.location === "bench"}
-                  onClick={async () => {
-                    await movePlayer(openMp.id, "bench");
-                  }}
-                >
-                  Send to bench
-                </Button>
               </div>
 
               <div className="mt-4">
