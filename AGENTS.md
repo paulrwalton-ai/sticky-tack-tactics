@@ -1,1 +1,2 @@
 - Match video tags are stored as normal stat_events rows (video_id/video_seconds set) so the board, summary and PDFs need no separate data path.
+- Coach assistant AI calls (transcription, timer parsing, scoring analysis) run in server functions in src/lib/coach-assistant.functions.ts; alerts and snapshots run client-side on the game board.
