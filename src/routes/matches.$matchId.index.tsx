@@ -31,7 +31,8 @@ import {
 } from "@/components/ui/alert-dialog";
 import {
   DndContext,
-  PointerSensor,
+  MouseSensor,
+  closestCenter,
   TouchSensor,
   useDraggable,
   useDroppable,
@@ -133,8 +134,8 @@ function LiveMatch() {
   }, [subLoading, isParent, matchId, navigate]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 150, tolerance: 5 } })
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 8 } })
   );
 
   const load = useCallback(async () => {
@@ -618,7 +619,7 @@ function LiveMatch() {
         />
       )}
 
-      <DndContext sensors={sensors} onDragEnd={onDragEnd}>
+      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={onDragEnd}>
         <div className="mb-2 flex items-center justify-end gap-1 text-xs">
           <span className="mr-1 text-muted-foreground">Show:</span>
           {(["number", "name", "both"] as const).map((m) => (
@@ -957,7 +958,6 @@ function PlayerChip({
   displayMode: DisplayMode;
 }) {
   const { attributes, listeners, setNodeRef, transform, isDragging } = useDraggable({ id: mp.id });
-  const downRef = useRef<{ x: number; y: number; t: number } | null>(null);
   const style = transform
     ? { transform: `translate3d(${transform.x}px, ${transform.y}px, 0)`, zIndex: 50, touchAction: "none" as const }
     : { touchAction: "none" as const };
@@ -967,19 +967,8 @@ function PlayerChip({
       {...listeners}
       {...attributes}
       style={style}
-      onPointerDownCapture={(e) => {
-        downRef.current = { x: e.clientX, y: e.clientY, t: Date.now() };
-      }}
-      onPointerUp={(e) => {
-        const d = downRef.current;
-        downRef.current = null;
-        if (!d) return;
-        const dx = Math.abs(e.clientX - d.x);
-        const dy = Math.abs(e.clientY - d.y);
-        const dt = Date.now() - d.t;
-        if (!isDragging && dx < 5 && dy < 5 && dt < 400) {
-          onOpen(mp.id);
-        }
+      onClick={() => {
+        if (!isDragging) onOpen(mp.id);
       }}
       className={`flex h-full w-full cursor-grab select-none flex-col items-center justify-center rounded-full bg-card text-card-foreground shadow ring-2 ring-primary px-1 text-center ${
         isDragging ? "opacity-70" : ""
