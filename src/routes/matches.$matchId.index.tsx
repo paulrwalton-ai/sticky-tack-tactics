@@ -8,7 +8,11 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { FIELD_POSITIONS, positionLabel } from "@/lib/positions";
-import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil } from "lucide-react";
+import { Play, Pause, SkipForward, Plus, Minus, Flag, Pencil, Bot, Settings } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { CoachAssistantPanel } from "@/components/coach-assistant/panel";
+import { AssistantSettingsSheet } from "@/components/coach-assistant/settings-sheet";
+import { recordSnapshot, useAssistantSettings } from "@/components/coach-assistant/settings";
 import { toast } from "sonner";
 import { VoiceCommandButton, type VoiceAction } from "@/components/voice-command-button";
 import { DrawOverlay } from "@/components/draw-overlay";
@@ -105,6 +109,8 @@ function LiveMatch() {
   const { canTeamScore, tier, isParent, loading: subLoading } = useSubscription();
   const navigate = useNavigate();
   const [confirmEnd, setConfirmEnd] = useState(false);
+  const assistant = useAssistantSettings(match?.team_id);
+  const [assistantSettingsOpen, setAssistantSettingsOpen] = useState(false);
 
   // Parents never get the game board — they only record stats.
   useEffect(() => {
@@ -268,6 +274,12 @@ function LiveMatch() {
 
 
 
+  function snapshot(side: "us" | "opp", kind: "goal" | "behind") {
+    const s = assistant.settings;
+    if (!s?.enabled || !s.snapshots_enabled) return;
+    recordSnapshot({ matchId, side, kind, quarter: match!.current_quarter, clock: gameClock, players: mps }).catch(() => {});
+  }
+
   async function adjScore(side: "team" | "opp", kind: "goal" | "behind", delta: number) {
     const field =
       side === "team"
@@ -284,6 +296,7 @@ function LiveMatch() {
       .update({ [field]: nv } as any)
       .eq("id", matchId);
     setMatch({ ...match!, [field]: nv } as Match);
+    if (nv > cur) snapshot(side === "team" ? "us" : "opp", kind);
   }
 
   const isIndividualMatch = match?.team?.club_id == null;
@@ -312,6 +325,7 @@ function LiveMatch() {
       await supabase.from("matches").update({ [field]: nv } as any).eq("id", matchId);
       setMatch((m) => (m ? ({ ...m, [field]: nv } as Match) : m));
     }
+    if (delta > 0 && (stat === "goal" || stat === "behind")) snapshot("us", stat);
   }
 
   async function swapPlayers(aId: string, bId: string) {
@@ -478,6 +492,20 @@ function LiveMatch() {
           <Button asChild size="sm" variant="outline">
             <Link to="/matches/$matchId/video" params={{ matchId }}>Video</Link>
           </Button>
+          {assistant.settings && (
+            <div className="flex items-center gap-1 rounded-md border px-2 py-1">
+              <Bot className="h-4 w-4" />
+              <span className="hidden text-xs sm:inline">Assistant</span>
+              <Switch
+                checked={assistant.settings.enabled}
+                onCheckedChange={(v) => assistant.save({ enabled: v }).catch((e) => toast.error(e.message))}
+                aria-label="Coach assistant"
+              />
+              <Button size="icon" variant="ghost" className="h-6 w-6" onClick={() => setAssistantSettingsOpen(true)} aria-label="Assistant settings">
+                <Settings className="h-4 w-4" />
+              </Button>
+            </div>
+          )}
           <Badge variant={match.status === "completed" ? "secondary" : "default"}>
             {match.status}
           </Badge>
@@ -539,6 +567,29 @@ function LiveMatch() {
           </div>
         )}
       </Card>
+
+      {assistant.settings?.enabled && (
+        <div className="mb-4 -mt-1">
+          <CoachAssistantPanel
+            settings={assistant.settings}
+            matchId={matchId}
+            quarter={match.current_quarter}
+            gameClock={gameClock}
+            running={match.timer_running}
+            quarterLength={match.quarter_length_seconds}
+            players={mps}
+          />
+        </div>
+      )}
+      {assistant.settings && (
+        <AssistantSettingsSheet
+          open={assistantSettingsOpen}
+          onOpenChange={setAssistantSettingsOpen}
+          settings={assistant.settings}
+          save={assistant.save}
+          quarterLengthSeconds={match.quarter_length_seconds}
+        />
+      )}
 
       <DndContext sensors={sensors} onDragEnd={onDragEnd}>
         <div className="mb-2 flex items-center justify-end gap-1 text-xs">
