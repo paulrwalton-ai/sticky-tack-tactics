@@ -110,3 +110,32 @@ function Summary() {
     </AppShell>
   );
 }
+
+function CoachNotes({ matchId }: { matchId: string }) {
+  const [notes, setNotes] = useState<any[]>([]);
+  useEffect(() => {
+    supabase
+      .from("coach_notes")
+      .select("id,quarter,game_clock_seconds,text,source")
+      .eq("match_id", matchId)
+      .order("quarter")
+      .order("game_clock_seconds")
+      .then(({ data }) => setNotes(data ?? []));
+  }, [matchId]);
+  if (!notes.length) return null;
+  return (
+    <Card className="mt-4 p-4">
+      <h2 className="mb-2 font-semibold">Coach notes</h2>
+      <div className="space-y-1 text-sm">
+        {notes.map((n) => (
+          <div key={n.id} className="rounded border px-2 py-1">
+            <span className="mr-2 font-mono text-xs text-muted-foreground">
+              Q{n.quarter} {Math.floor(n.game_clock_seconds / 60)}:{String(n.game_clock_seconds % 60).padStart(2, "0")}
+            </span>
+            {n.text}
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}
