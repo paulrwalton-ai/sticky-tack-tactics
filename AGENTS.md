@@ -1,3 +1,5 @@
 - Match video tags are stored as normal stat_events rows (video_id/video_seconds set) so the board, summary and PDFs need no separate data path.
 - Coach assistant AI calls (transcription, timer parsing, scoring analysis) run in server functions in src/lib/coach-assistant.functions.ts; alerts and snapshots run client-side on the game board.
 - Collapsing the coach assistant hides its panel without unmounting it so game-clock reminders keep running.
+- The phone app lives in expo/ and shares the website's Lovable Cloud accounts and data; it reads and writes only through operations declared under src/routes/api/public/ (generated client expo/lib/api.gen.ts), because installed phone builds depend on that contract staying stable.
+- Shapes the phone receives live in src/lib/api-schemas/ and are changed additively, so older installed builds keep working.

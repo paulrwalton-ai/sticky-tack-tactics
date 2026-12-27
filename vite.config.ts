@@ -6,4 +6,7 @@
 // You can pass additional config via defineConfig({ vite: { ... } }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
-export default defineConfig();
+import { apiContractPlugin } from "./scripts/api-contract";
+
+// apiContractPlugin keeps the phone app's generated client in step with src/routes/api/public.
+export default defineConfig({ vite: { plugins: [apiContractPlugin()] } });

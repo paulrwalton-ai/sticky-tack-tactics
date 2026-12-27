@@ -30,11 +30,18 @@ import { Route as PlayersPlayerIdRouteImport } from './routes/players.$playerId'
 import { Route as TeamsIndexRouteImport } from './routes/teams.index'
 import { Route as TeamsTeamIdRouteImport } from './routes/teams.$teamId'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin.users'
+import { Route as ApiPublicMatchesRouteImport } from './routes/api/public/matches'
+import { Route as ApiPublicMeRouteImport } from './routes/api/public/me'
+import { Route as ApiPublicMyPlayersRouteImport } from './routes/api/public/my-players'
+import { Route as ApiPublicTeamsRouteImport } from './routes/api/public/teams'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as MatchesMatchIdIndexRouteImport } from './routes/matches.$matchId.index'
 import { Route as MatchesMatchIdStatsRouteImport } from './routes/matches.$matchId.stats'
 import { Route as MatchesMatchIdSummaryRouteImport } from './routes/matches.$matchId.summary'
 import { Route as MatchesMatchIdVideoRouteImport } from './routes/matches.$matchId.video'
+import { Route as ApiPublicMatchesIdRouteImport } from './routes/api/public/matches.$id'
 import { Route as ApiPublicPaymentsWebhookRouteImport } from './routes/api/public/payments/webhook'
+import { Route as ApiPublicTeamsIdRouteImport } from './routes/api/public/teams.$id'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -141,6 +148,31 @@ const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   path: '/api/admin/users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMatchesRoute = ApiPublicMatchesRouteImport.update({
+  id: '/api/public/matches',
+  path: '/api/public/matches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMeRoute = ApiPublicMeRouteImport.update({
+  id: '/api/public/me',
+  path: '/api/public/me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicMyPlayersRoute = ApiPublicMyPlayersRouteImport.update({
+  id: '/api/public/my-players',
+  path: '/api/public/my-players',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicTeamsRoute = ApiPublicTeamsRouteImport.update({
+  id: '/api/public/teams',
+  path: '/api/public/teams',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MatchesMatchIdIndexRoute = MatchesMatchIdIndexRouteImport.update({
   id: '/matches/$matchId/',
   path: '/matches/$matchId/',
@@ -161,12 +193,22 @@ const MatchesMatchIdVideoRoute = MatchesMatchIdVideoRouteImport.update({
   path: '/matches/$matchId/video',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicMatchesIdRoute = ApiPublicMatchesIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicMatchesRoute,
+} as any)
 const ApiPublicPaymentsWebhookRoute =
   ApiPublicPaymentsWebhookRouteImport.update({
     id: '/api/public/payments/webhook',
     path: '/api/public/payments/webhook',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicTeamsIdRoute = ApiPublicTeamsIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicTeamsRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -190,11 +232,18 @@ export interface FileRoutesByFullPath {
   '/matches/': typeof MatchesIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/my-players': typeof ApiPublicMyPlayersRoute
+  '/api/public/teams': typeof ApiPublicTeamsRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
   '/matches/$matchId/video': typeof MatchesMatchIdVideoRoute
   '/matches/$matchId/': typeof MatchesMatchIdIndexRoute
+  '/api/public/matches/$id': typeof ApiPublicMatchesIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/teams/$id': typeof ApiPublicTeamsIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -218,11 +267,18 @@ export interface FileRoutesByTo {
   '/matches': typeof MatchesIndexRoute
   '/teams': typeof TeamsIndexRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/my-players': typeof ApiPublicMyPlayersRoute
+  '/api/public/teams': typeof ApiPublicTeamsRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
   '/matches/$matchId/video': typeof MatchesMatchIdVideoRoute
   '/matches/$matchId': typeof MatchesMatchIdIndexRoute
+  '/api/public/matches/$id': typeof ApiPublicMatchesIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/teams/$id': typeof ApiPublicTeamsIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -247,11 +303,18 @@ export interface FileRoutesById {
   '/matches/': typeof MatchesIndexRoute
   '/teams/': typeof TeamsIndexRoute
   '/api/admin/users': typeof ApiAdminUsersRoute
+  '/api/public/matches': typeof ApiPublicMatchesRouteWithChildren
+  '/api/public/me': typeof ApiPublicMeRoute
+  '/api/public/my-players': typeof ApiPublicMyPlayersRoute
+  '/api/public/teams': typeof ApiPublicTeamsRouteWithChildren
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/matches/$matchId/stats': typeof MatchesMatchIdStatsRoute
   '/matches/$matchId/summary': typeof MatchesMatchIdSummaryRoute
   '/matches/$matchId/video': typeof MatchesMatchIdVideoRoute
   '/matches/$matchId/': typeof MatchesMatchIdIndexRoute
+  '/api/public/matches/$id': typeof ApiPublicMatchesIdRoute
   '/api/public/payments/webhook': typeof ApiPublicPaymentsWebhookRoute
+  '/api/public/teams/$id': typeof ApiPublicTeamsIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -277,11 +340,18 @@ export interface FileRouteTypes {
     | '/matches/'
     | '/teams/'
     | '/api/admin/users'
+    | '/api/public/matches'
+    | '/api/public/me'
+    | '/api/public/my-players'
+    | '/api/public/teams'
+    | '/api/public/version'
     | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
     | '/matches/$matchId/video'
     | '/matches/$matchId/'
+    | '/api/public/matches/$id'
     | '/api/public/payments/webhook'
+    | '/api/public/teams/$id'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -305,11 +375,18 @@ export interface FileRouteTypes {
     | '/matches'
     | '/teams'
     | '/api/admin/users'
+    | '/api/public/matches'
+    | '/api/public/me'
+    | '/api/public/my-players'
+    | '/api/public/teams'
+    | '/api/public/version'
     | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
     | '/matches/$matchId/video'
     | '/matches/$matchId'
+    | '/api/public/matches/$id'
     | '/api/public/payments/webhook'
+    | '/api/public/teams/$id'
   id:
     | '__root__'
     | '/'
@@ -333,11 +410,18 @@ export interface FileRouteTypes {
     | '/matches/'
     | '/teams/'
     | '/api/admin/users'
+    | '/api/public/matches'
+    | '/api/public/me'
+    | '/api/public/my-players'
+    | '/api/public/teams'
+    | '/api/public/version'
     | '/matches/$matchId/stats'
     | '/matches/$matchId/summary'
     | '/matches/$matchId/video'
     | '/matches/$matchId/'
+    | '/api/public/matches/$id'
     | '/api/public/payments/webhook'
+    | '/api/public/teams/$id'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -362,6 +446,11 @@ export interface RootRouteChildren {
   MatchesIndexRoute: typeof MatchesIndexRoute
   TeamsIndexRoute: typeof TeamsIndexRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiPublicMatchesRoute: typeof ApiPublicMatchesRouteWithChildren
+  ApiPublicMeRoute: typeof ApiPublicMeRoute
+  ApiPublicMyPlayersRoute: typeof ApiPublicMyPlayersRoute
+  ApiPublicTeamsRoute: typeof ApiPublicTeamsRouteWithChildren
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   MatchesMatchIdStatsRoute: typeof MatchesMatchIdStatsRoute
   MatchesMatchIdSummaryRoute: typeof MatchesMatchIdSummaryRoute
   MatchesMatchIdVideoRoute: typeof MatchesMatchIdVideoRoute
@@ -518,6 +607,41 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/matches': {
+      id: '/api/public/matches'
+      path: '/api/public/matches'
+      fullPath: '/api/public/matches'
+      preLoaderRoute: typeof ApiPublicMatchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/me': {
+      id: '/api/public/me'
+      path: '/api/public/me'
+      fullPath: '/api/public/me'
+      preLoaderRoute: typeof ApiPublicMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/my-players': {
+      id: '/api/public/my-players'
+      path: '/api/public/my-players'
+      fullPath: '/api/public/my-players'
+      preLoaderRoute: typeof ApiPublicMyPlayersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/teams': {
+      id: '/api/public/teams'
+      path: '/api/public/teams'
+      fullPath: '/api/public/teams'
+      preLoaderRoute: typeof ApiPublicTeamsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/matches/$matchId/': {
       id: '/matches/$matchId/'
       path: '/matches/$matchId'
@@ -546,6 +670,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MatchesMatchIdVideoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/matches/$id': {
+      id: '/api/public/matches/$id'
+      path: '/$id'
+      fullPath: '/api/public/matches/$id'
+      preLoaderRoute: typeof ApiPublicMatchesIdRouteImport
+      parentRoute: typeof ApiPublicMatchesRoute
+    }
     '/api/public/payments/webhook': {
       id: '/api/public/payments/webhook'
       path: '/api/public/payments/webhook'
@@ -553,8 +684,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicPaymentsWebhookRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/teams/$id': {
+      id: '/api/public/teams/$id'
+      path: '/$id'
+      fullPath: '/api/public/teams/$id'
+      preLoaderRoute: typeof ApiPublicTeamsIdRouteImport
+      parentRoute: typeof ApiPublicTeamsRoute
+    }
   }
 }
+
+interface ApiPublicMatchesRouteChildren {
+  ApiPublicMatchesIdRoute: typeof ApiPublicMatchesIdRoute
+}
+
+const ApiPublicMatchesRouteChildren: ApiPublicMatchesRouteChildren = {
+  ApiPublicMatchesIdRoute: ApiPublicMatchesIdRoute,
+}
+
+const ApiPublicMatchesRouteWithChildren =
+  ApiPublicMatchesRoute._addFileChildren(ApiPublicMatchesRouteChildren)
+
+interface ApiPublicTeamsRouteChildren {
+  ApiPublicTeamsIdRoute: typeof ApiPublicTeamsIdRoute
+}
+
+const ApiPublicTeamsRouteChildren: ApiPublicTeamsRouteChildren = {
+  ApiPublicTeamsIdRoute: ApiPublicTeamsIdRoute,
+}
+
+const ApiPublicTeamsRouteWithChildren = ApiPublicTeamsRoute._addFileChildren(
+  ApiPublicTeamsRouteChildren,
+)
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -578,6 +739,11 @@ const rootRouteChildren: RootRouteChildren = {
   MatchesIndexRoute: MatchesIndexRoute,
   TeamsIndexRoute: TeamsIndexRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiPublicMatchesRoute: ApiPublicMatchesRouteWithChildren,
+  ApiPublicMeRoute: ApiPublicMeRoute,
+  ApiPublicMyPlayersRoute: ApiPublicMyPlayersRoute,
+  ApiPublicTeamsRoute: ApiPublicTeamsRouteWithChildren,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   MatchesMatchIdStatsRoute: MatchesMatchIdStatsRoute,
   MatchesMatchIdSummaryRoute: MatchesMatchIdSummaryRoute,
   MatchesMatchIdVideoRoute: MatchesMatchIdVideoRoute,
