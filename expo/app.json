@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "Bench'd AFL",
+    "slug": "p0182b64af5ae45acacefdcf1433bd9d3",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p0182b64af5ae45acacefdcf1433bd9d3",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.benchdafl.s5xcqn"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.benchdafl.s5xcqn"
+    }
+  }
+}
