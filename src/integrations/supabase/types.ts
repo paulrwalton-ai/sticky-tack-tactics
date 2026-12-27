@@ -22,6 +22,7 @@ export type Database = {
           role: Database["public"]["Enums"]["club_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           club_id: string
           created_at?: string
@@ -58,6 +59,7 @@ export type Database = {
           status: Database["public"]["Enums"]["club_status"]
           status_override: boolean
         }
+        ComputedFields: never
         Insert: {
           code: string
           created_at?: string
@@ -90,13 +92,14 @@ export type Database = {
           enabled: boolean
           instructions_text: string | null
           notes_enabled: boolean
-          rules: Json
+          rules: NonNullable<Json>
           screen_alerts: boolean
           snapshots_enabled: boolean
           team_id: string
           timers_enabled: boolean
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           audio_alerts?: boolean
           bench_enabled?: boolean
@@ -104,7 +107,7 @@ export type Database = {
           enabled?: boolean
           instructions_text?: string | null
           notes_enabled?: boolean
-          rules?: Json
+          rules?: NonNullable<Json>
           screen_alerts?: boolean
           snapshots_enabled?: boolean
           team_id: string
@@ -118,7 +121,7 @@ export type Database = {
           enabled?: boolean
           instructions_text?: string | null
           notes_enabled?: boolean
-          rules?: Json
+          rules?: NonNullable<Json>
           screen_alerts?: boolean
           snapshots_enabled?: boolean
           team_id?: string
@@ -146,6 +149,7 @@ export type Database = {
           source: string
           text: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string
@@ -186,6 +190,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["plan_tier"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           created_at?: string
@@ -215,6 +220,7 @@ export type Database = {
           source: string
           tier: Database["public"]["Enums"]["plan_tier"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           match_id: string
@@ -260,6 +266,7 @@ export type Database = {
           position_key: string | null
           time_on_seconds: number
         }
+        ComputedFields: never
         Insert: {
           id?: string
           location?: Database["public"]["Enums"]["player_location"]
@@ -306,18 +313,19 @@ export type Database = {
           file_name: string | null
           id: string
           match_id: string
-          quarter_offsets: Json
+          quarter_offsets: NonNullable<Json>
           status: string
           storage_path: string
           uploaded_by: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           duration_seconds?: number | null
           file_name?: string | null
           id?: string
           match_id: string
-          quarter_offsets?: Json
+          quarter_offsets?: NonNullable<Json>
           status?: string
           storage_path: string
           uploaded_by?: string
@@ -328,7 +336,7 @@ export type Database = {
           file_name?: string | null
           id?: string
           match_id?: string
-          quarter_offsets?: Json
+          quarter_offsets?: NonNullable<Json>
           status?: string
           storage_path?: string
           uploaded_by?: string
@@ -364,6 +372,7 @@ export type Database = {
           timer_running: boolean
           venue: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           current_quarter?: number
@@ -425,6 +434,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           match_id: string
@@ -457,6 +467,7 @@ export type Database = {
           quantity: number
           tier: Database["public"]["Enums"]["plan_tier"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           environment?: string
@@ -484,6 +495,7 @@ export type Database = {
           player_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -519,6 +531,7 @@ export type Database = {
           player_code: string | null
           team_id: string
         }
+        ComputedFields: never
         Insert: {
           active?: boolean
           created_at?: string
@@ -562,6 +575,7 @@ export type Database = {
           id: string
           onboarded: boolean
         }
+        ComputedFields: never
         Insert: {
           account_type?: Database["public"]["Enums"]["account_type"]
           club_id?: string | null
@@ -601,6 +615,7 @@ export type Database = {
           to_location: Database["public"]["Enums"]["player_location"]
           to_position: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           from_location?: Database["public"]["Enums"]["player_location"] | null
@@ -646,7 +661,7 @@ export type Database = {
         Row: {
           bench: string[]
           created_at: string
-          field: Json
+          field: NonNullable<Json>
           game_clock_seconds: number
           id: string
           kind: string
@@ -654,10 +669,11 @@ export type Database = {
           quarter: number
           side: string
         }
+        ComputedFields: never
         Insert: {
           bench?: string[]
           created_at?: string
-          field?: Json
+          field?: NonNullable<Json>
           game_clock_seconds?: number
           id?: string
           kind: string
@@ -668,7 +684,7 @@ export type Database = {
         Update: {
           bench?: string[]
           created_at?: string
-          field?: Json
+          field?: NonNullable<Json>
           game_clock_seconds?: number
           id?: string
           kind?: string
@@ -700,6 +716,7 @@ export type Database = {
           tier: Database["public"]["Enums"]["plan_tier"]
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           ends_at: string
@@ -745,6 +762,7 @@ export type Database = {
           video_id: string | null
           video_seconds: number | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           created_by?: string | null
@@ -822,6 +840,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           cancel_at_period_end?: boolean | null
           created_at?: string | null
@@ -872,6 +891,7 @@ export type Database = {
           team_id: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -899,6 +919,7 @@ export type Database = {
           name: string
           owner_id: string
         }
+        ComputedFields: never
         Insert: {
           age_group?: string | null
           club_id?: string | null
@@ -936,6 +957,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
