@@ -2,6 +2,7 @@ import { View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
 import { ListSkeleton, LoadFailed } from "@/components/screen-states";
+import { SignIn } from "@/components/sign-in";
 import { Text } from "@/components/ui/Text";
 import { useAccount } from "@/lib/account";
 import { readable } from "@/lib/layout";
@@ -10,6 +11,7 @@ import { readable } from "@/lib/layout";
 export function AccountGate() {
   const account = useAccount();
   const insets = useSafeAreaInsets();
+  if (account.status === "signedOut") return <SignIn />;
   return (
     <View
       className="flex-1 bg-background px-margin"
@@ -31,22 +33,10 @@ export function AccountGate() {
             >
               Bench'd
             </Text>
-            {account.status === "signedOut" ? (
-              <>
-                <Text className="text-[22px] font-bold leading-[28px]">Sign-in for this app is on its way.</Text>
-                <Text variant="caption" className="text-[17px] leading-[22px]">
-                  Once it is here, your teams, matches and players will open with the same account you use on the
-                  Bench'd website.
-                </Text>
-              </>
-            ) : (
-              <>
-                <Text className="text-[22px] font-bold leading-[28px]">Bench'd can't reach your data here.</Text>
-                <Text variant="caption" className="text-[17px] leading-[22px]">
-                  Open the app from the main project to see your teams and matches.
-                </Text>
-              </>
-            )}
+            <Text className="text-[22px] font-bold leading-[28px]">Bench'd can't reach your data here.</Text>
+            <Text variant="caption" className="text-[17px] leading-[22px]">
+              Open the app from the main project to see your teams and matches.
+            </Text>
           </View>
         )}
       </View>

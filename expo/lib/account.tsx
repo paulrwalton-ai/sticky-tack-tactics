@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { ApiError, getMe, type GetMeOutput } from "@/lib/api.gen";
+import { supabase } from "@/integrations/supabase/client";
 import { BackendUnavailableError, isBackendAvailable } from "@/lib/lovable-api";
 
 export type AccountStatus = "loading" | "ready" | "signedOut" | "unavailable" | "error";
@@ -38,6 +39,18 @@ export function AccountProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     void reload();
+    // Signing in or out anywhere in the app re-reads who is using it. Deferred: the auth client
+    // must not be called again from inside its own callback.
+    const { data } = supabase.auth.onAuthStateChange((event) => {
+      if (event !== "SIGNED_IN" && event !== "SIGNED_OUT") return;
+      if (event === "SIGNED_OUT") {
+        setMe(null);
+        setStatus("signedOut");
+        return;
+      }
+      setTimeout(() => void reload(), 0);
+    });
+    return () => data.subscription.unsubscribe();
   }, [reload]);
 
   const value = useMemo(() => ({ status, me, reload }), [status, me, reload]);

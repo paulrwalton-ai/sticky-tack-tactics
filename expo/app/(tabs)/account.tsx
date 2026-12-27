@@ -2,8 +2,10 @@ import { ScrollView, View } from "react-native";
 
 import { Separator } from "@/components/match-parts";
 import { ScreenTitle, SectionTitle } from "@/components/screen-states";
+import { Button } from "@/components/ui/Button";
 import { Text } from "@/components/ui/Text";
 import { useAccount } from "@/lib/account";
+import { supabase } from "@/integrations/supabase/client";
 import { useTabScreenPadding } from "@/lib/tab-screen";
 
 function roleLabel(role: string, isOwner: boolean): string {
@@ -45,6 +47,13 @@ export default function AccountScreen() {
           </View>
         ))
       )}
+
+      {/* Signs out this phone only; the website stays signed in. */}
+      <View className="pt-group">
+        <Button variant="tinted" onPress={() => void supabase.auth.signOut({ scope: "local" })}>
+          Sign out
+        </Button>
+      </View>
     </ScrollView>
   );
 }
